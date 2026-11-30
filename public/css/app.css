@@ -1278,3 +1278,14 @@ td a{color:var(--ink);text-underline-offset:3px}
   a{color:#000}
 }
 .nbook{grid-template-columns:minmax(260px,330px) minmax(0,1fr)!important}.nrow .nli{padding:10px 4px}.nrow .nli .s{white-space:nowrap}@media (max-width:860px){.nbook{grid-template-columns:minmax(0,1fr)!important}}
+/* kiemelt blokk tokenekből: alapban faszén + arany, white label márkánál a márkaszín halvány árnyalata */
+.card.dark,.nextcard,.nextcard.calm{background:var(--blk,var(--dark));color:var(--blk-ink,var(--on-dark));border-color:var(--blk,var(--dark))}
+.card.dark .eyebrow,.nextcard .eyebrow,.nextcard.calm .eyebrow{color:var(--blk-eye,var(--gold-light))}
+.nc-sub,.nc-count,.nc-skip{color:var(--blk-ink-2,var(--on-dark-2))}
+.nc-main{background:var(--blk-btn,var(--gold));color:var(--blk-btn-ink,var(--dark))}
+.nc-main:hover{background:var(--blk-btn-hover,var(--gold-light))}
+.nc-ghost{color:var(--blk-ink,var(--on-dark));box-shadow:inset 0 0 0 1px var(--blk-line,var(--line-dark))}
+.democta{background:var(--blk,var(--dark));border-color:var(--blk,var(--dark));color:var(--blk-ink,var(--on-dark))}
+.democta .t{color:var(--blk-ink,var(--on-dark))}.democta .s,.democta .nc-skip{color:var(--blk-ink-2,var(--on-dark-2))}
+.democta-btn{background:var(--blk-btn,var(--gold));color:var(--blk-btn-ink,var(--dark))}
+.drawer .fab:not(.gold),.revfab{background:var(--accent);color:var(--accent-ink)}
