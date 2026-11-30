@@ -160,7 +160,11 @@
     Object.assign(t, ALAP ? {
       "--gold": SM.gold, "--gold-text": SM.goldText, "--gold-light": SM.goldLight, "--notice": SM.notice, "--sand": SM.sand, "--sand-2": SM.sand2,
       "--line-strong": SM.lineStrong, "--ink-3": SM.ink3, "--dark": SM.dark, "--dark-2": SM.dark2, "--on-dark": SM.onDark, "--on-dark-2": SM.onDark2, "--line-dark": SM.lineDark,
+      // kiemelt blokk (következő lépés, felhívások): alapban faszén, arany gombbal
+      "--blk": SM.dark, "--blk-ink": SM.onDark, "--blk-ink-2": SM.onDark2, "--blk-eye": SM.goldLight, "--blk-line": SM.lineDark, "--blk-btn": SM.gold, "--blk-btn-ink": SM.dark, "--blk-btn-hover": SM.goldLight,
     } : {
+      // white label: a kiemelt blokk a márkaszín nagyon halvány árnyalata (nem fekete, nem harsány), a gomb a márkaszín
+      "--blk": mix(A, bg, 0.9), "--blk-ink": ink, "--blk-ink-2": "#55575E", "--blk-eye": mix(A, ink, 0.25), "--blk-line": mix(A, bg, 0.62), "--blk-btn": A, "--blk-btn-ink": accentInk, "--blk-btn-hover": mix(A, "#000000", 0.18),
       "--gold": t["--hl-500"], "--gold-text": mix(A, ink, 0.15), "--gold-light": t["--hl-bright"], "--notice": t["--hl-100"], "--sand": t["--soft"], "--sand-2": t["--soft"],
       "--line-strong": t["--soft2"], "--ink-3": "#8A8C93", "--dark": ink, "--dark-2": mix(ink, white, 0.08), "--on-dark": "#F4F4F1", "--on-dark-2": "#B9BBC0", "--line-dark": mix(ink, white, 0.18),
     });
