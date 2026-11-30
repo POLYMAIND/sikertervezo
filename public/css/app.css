@@ -1289,3 +1289,4 @@ td a{color:var(--ink);text-underline-offset:3px}
 .democta .t{color:var(--blk-ink,var(--on-dark))}.democta .s,.democta .nc-skip{color:var(--blk-ink-2,var(--on-dark-2))}
 .democta-btn{background:var(--blk-btn,var(--gold));color:var(--blk-btn-ink,var(--dark))}
 .drawer .fab:not(.gold),.revfab{background:var(--accent);color:var(--accent-ink)}
+.installcard .ic{border:0!important;border-radius:12px!important;width:48px;height:48px;overflow:hidden;background:transparent!important;padding:0}.installcard .ic img{width:48px;height:48px;object-fit:contain;display:block;border-radius:12px}
