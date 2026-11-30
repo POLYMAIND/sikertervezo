@@ -23,6 +23,11 @@
   let installEvt = null;
   const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
   const isSamsung = () => /SamsungBrowser/i.test(navigator.userAgent);
+  const UA = navigator.userAgent;
+  const isDesktop = () => !/android|iphone|ipad|ipod|mobile/i.test(UA) && !(navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isFirefox = () => /firefox\//i.test(UA);
+  const isChromium = () => /chrome\/|edg\//i.test(UA);
+  const isMacSafari = () => /macintosh/i.test(UA) && /safari\//i.test(UA) && !isChromium() && !isFirefox();
   const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; if (app) app.render(); });
   window.addEventListener("appinstalled", () => { installEvt = null; if (app) app.render(); });
@@ -31,7 +36,8 @@
     // Androidon / asztali Chrome-ban a böngésző saját telepítő ablaka; iPhone-on csak útmutatót tudunk adni
     // Samsung Internet: telepíthető leíróból a böngésző saját (régi Android-célú) csomagot gyárt, amit a Play Protect letilt.
     // Ott a leíró böngészős (api/manifest.js) → parancsikon kerül a kezdőképernyőre; útmutatót adunk, Chrome opcionális
-    mode: () => (NATIVE || isStandalone() ? "" : isSamsung() ? "samsung" : installEvt ? "prompt" : isIOS() ? "ios" : ""),
+    // asztali gépen is: Chrome/Edge saját telepítője, Safari (Mac) „Hozzáadás a Dockhoz”, Firefox és más: parancsikon / útmutató
+    mode: () => (NATIVE || isStandalone() ? "" : isSamsung() ? "samsung" : installEvt ? "prompt" : isIOS() ? "ios" : isDesktop() ? (isMacSafari() ? "macsafari" : isFirefox() ? "firefox" : isChromium() ? "chromium" : "desktop") : ""),
     chromeUrl: () => "intent://" + location.host + location.pathname + location.search + "#Intent;scheme=https;package=com.android.chrome;end",
     prompt: async () => { if (!installEvt) return false; installEvt.prompt(); const r = await installEvt.userChoice.catch(() => null); installEvt = null; return !!(r && r.outcome === "accepted"); },
   };
@@ -56,10 +62,10 @@
     $("#brandrow").innerHTML = `${logo}<div class="brand">${esc(eb.productName)}<small>${esc(eb.tagline)}</small></div>`;
     document.title = eb.productName;
     // a böngészőfül ikonja a márka színeit követi (logó nélkül a jel a kiemelőszínnel), szerkesztés közben is élőben
-    const fi = document.querySelector('link[rel="icon"]'); if (fi) { fi.setAttribute("type", !eb.logo || /\.svg$|^data:image\/svg/.test(eb.logo) ? "image/svg+xml" : ""); fi.setAttribute("href", eb.logo || "data:image/svg+xml;charset=utf-8," + encodeURIComponent(TH.svg(TH.MARK))); }
+    const fi = document.querySelector('link[rel="icon"]'); if (fi) { fi.setAttribute("type", eb.plan !== "whitelabel" || !eb.logo || /\.svg$|^data:image\/svg/.test(eb.logo) ? "image/svg+xml" : ""); fi.setAttribute("href", eb.plan !== "whitelabel" ? "/favicon.svg" : eb.logo || "data:image/svg+xml;charset=utf-8," + encodeURIComponent(TH.svg(TH.MARK))); }
     const at = document.querySelector('meta[name="apple-mobile-web-app-title"]'); if (at) at.setAttribute("content", eb.productName);
     const mf = $("#manifest"); if (mf) mf.setAttribute("href", "/api/manifest" + location.search);
-    const ai = $("#appleicon"); if (ai) ai.setAttribute("href", eb.logo && eb.logo !== TH.LOGO ? "/api/icon?size=180" + (location.search ? "&" + location.search.slice(1) : "") : "/icons/apple-touch-icon.png");
+    const ai = $("#appleicon"); if (ai) ai.setAttribute("href", eb.logo && eb.logo !== TH.LOGO ? "/api/icon?size=180" + (location.search ? "&" + location.search.slice(1) : "") : "/icons/apple-touch-icon.png?v=2");
   }
   function setFoot(t) { const f = $("#foot"); if (f) f.innerHTML = t; }
 

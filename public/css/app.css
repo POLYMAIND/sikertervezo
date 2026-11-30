@@ -1204,3 +1204,4 @@ h1,h2,h3,.nc-title{font-variant-numeric:lining-nums proportional-nums}
 .democta-btn{background:var(--gold);color:var(--dark);box-shadow:none}
 .democta .nc-skip{color:var(--on-dark-2)}
 .installcard{border:1px solid var(--line)}
+.selrow td{background:var(--notice)}
