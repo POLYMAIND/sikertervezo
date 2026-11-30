@@ -9,29 +9,29 @@ module.exports = async function handler(req, res) {
   const b = B.publicBrand(await B.loadBrand(slug));
   const wl = b.plan === "whitelabel" || b.themed === true; // az alap-arculat is lehet egyedi (superadmin)
   const c = (wl && b.colors) || {};
-  const accent = hex(c.accent, "#6D4AFF");
-  const theme = c.sidebar === "accent" ? accent : c.sidebar === "light" ? "#FFFFFF" : "#1F2024";
+  const accent = hex(c.accent, "#1E1E1E");
+  const theme = c.sidebar === "accent" ? accent : c.sidebar === "light" ? "#FFFFFF" : (b.plan === "whitelabel" ? "#1F2024" : "#1E1E1E");
   const name = (wl && b.productName) || "Sikermaker";
   const q = slug !== "alap" ? "?brand=" + encodeURIComponent(slug) : "";
   const icons = wl && b.logo
     ? [192, 512].map((s) => ({ src: `/api/icon?size=${s}${q ? "&" + q.slice(1) : ""}`, sizes: `${s}x${s}`, type: "image/png", purpose: "any" }))
     : [
         { src: "/api/icon?format=svg" + (q ? "&" + q.slice(1) : ""), sizes: "any", type: "image/svg+xml", purpose: "any" },
-        { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-        { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-        { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+        { src: "/icons/icon-192.png?v=2", sizes: "192x192", type: "image/png", purpose: "any" },
+        { src: "/icons/icon-512.png?v=2", sizes: "512x512", type: "image/png", purpose: "any" },
+        { src: "/icons/maskable-512.png?v=2", sizes: "512x512", type: "image/png", purpose: "maskable" },
       ];
   const manifest = {
     id: "/" + q, name, short_name: name.length > 12 ? name.split(/\s+/)[0].slice(0, 12) : name,
     description: (wl && b.tagline) || "Napi tervező a vállalkozásodhoz",
     lang: "hu", dir: "ltr", start_url: "/app" + q + (q ? "&" : "?") + "forras=app", scope: "/",
-    display: "standalone", display_override: ["standalone", "minimal-ui"], orientation: "portrait",
-    background_color: hex(c.background, "#F4F4F1"), theme_color: theme, categories: ["productivity", "business"],
+    display: "standalone", display_override: ["window-controls-overlay", "standalone", "minimal-ui"],
+    background_color: hex(c.background, "#F4F1EC"), theme_color: theme, categories: ["productivity", "business"],
     icons,
     shortcuts: [
-      { name: "Vezérlőpult", url: "/" + q + "#ma" },
-      { name: "Naptár", url: "/" + q + "#naptar" },
-      { name: "Kapcsolatok", url: "/" + q + "#kapcsolatok" },
+      { name: "Vezérlőpult", url: "/app" + q + "#ma" },
+      { name: "Naptár", url: "/app" + q + "#naptar" },
+      { name: "Kapcsolatok", url: "/app" + q + "#kapcsolatok" },
     ],
   };
   // Samsung Internet: telepíthető (standalone) leíróból saját, régi Android-célú telepítőcsomagot gyárt, amit a Google
