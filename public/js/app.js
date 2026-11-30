@@ -388,7 +388,7 @@ function stepsHTML(k){
 }
 function tasksHTML(k){
   const dd=day(k);
-  return `<div class="list">${dd.tasks.map(t=>`<div class="li ${t.done?"done":""}"><button class="cbx" data-act="task" data-day="${k}" data-id="${t.id}" aria-pressed="${t.done}" aria-label="Kész">${t.done?"✓":""}</button><div class="grow t">${esc(t.t)}</div>${pxBtn("task",`data-day="${k}" data-id="${t.id}"`,t)}<button class="iconbtn" data-act="taskdel" data-day="${k}" data-id="${t.id}" aria-label="Törlés">×</button></div>`).join("")||'<div class="empty">Még nincs teendő erre a napra.</div>'}</div>
+  return `<div class="list">${dd.tasks.map(t=>`<div class="li ${t.done?"done":""}${t.c!=null?" hl":""}"${t.c!=null?` style="--hc:${hlVar(t.c)}"`:""}><button class="cbx" data-act="task" data-day="${k}" data-id="${t.id}" aria-pressed="${t.done}" aria-label="Kész">${t.done?"✓":""}</button><div class="grow t">${esc(t.t)}${t.rec?' <span class="muted" title="Ismétlődő teendő">↻</span>':""}</div><button class="iconbtn" data-act="hlpick" data-day="${k}" data-task="${t.id}" aria-expanded="${ui.hlPick===k+"|t"+t.id}" aria-label="Kiemelés színe" title="Kiemelés színe">${HLICON}</button>${pxBtn("task",`data-day="${k}" data-id="${t.id}"`,t)}<button class="iconbtn" data-act="taskdel" data-day="${k}" data-id="${t.id}" aria-label="Törlés">×</button></div>${ui.hlPick===k+"|t"+t.id?`<div class="hlrow">${hlSwatches(`data-day="${k}" data-task="${t.id}"`,t.c==null?null:+t.c)}</div>`:""}`).join("")||'<div class="empty">Még nincs teendő erre a napra.</div>'}</div>
   <form class="row" data-form="task" data-day="${k}" style="margin-top:8px;flex-wrap:nowrap"><input type="text" id="newtask-${k}" placeholder="Új teendő…" aria-label="Új teendő"><button class="btn small">Hozzáadás</button></form>`;
 }
 function streak(){let n=0,d=new Date(TODAY);for(;;){const k=iso(d),dd=S.days[k];if(dd&&dd.steps.some(Boolean)){n++;d=addDays(d,-1)}else{if(k===T){d=addDays(d,-1);continue}break}if(n>400)break}return n}
@@ -424,7 +424,7 @@ function dashPrefs(){S.prefs=S.prefs||{};const d=S.prefs.dash||(S.prefs.dash={})
 function dashOrder(){const d=dashPrefs(),ids=DASH_DEF.map(x=>x[0]);return d.order.filter(k=>ids.includes(k)).concat(ids.filter(k=>!d.order.includes(k)))}
 function dashSize(k){const d=dashPrefs(),def=(DASH_DEF.find(x=>x[0]===k)||[])[2]||6,v=+d.size[k];return [2,3,4,6].includes(v)?v:def}
 function vMa(){
-  extLoad();
+  extLoad();ensureRecur();
   activeBoard="ma-"+T;
   const dc=S.contacts.filter(c=>c.nextDate&&c.nextDate<=T).sort((a,b)=>a.nextDate.localeCompare(b.nextDate));
   const rc=S.clients.filter(c=>reorderDue(c)<=3).sort((a,b)=>reorderDue(a)-reorderDue(b));
@@ -441,7 +441,7 @@ function vMa(){
     lendulet:()=>pointsCard(),
     allas:()=>bpStrip(),
     pro:()=>`<div class="stack" style="gap:var(--gap,18px)">${PRO?proBlock(dc,rc,bd,cont,st):proTeaser()}</div>`,
-    beosztas:()=>`<div class="card"><div class="row between" style="margin-bottom:6px"><h3 style="margin:0">Mai beosztás</h3><button class="btn ghost small" data-act="opennap" data-k="${T}">Napi nézet</button></div><div class="list">${[...hoursOf(T).map(([h,v])=>({t:slotLabel(h),own:[h,v]})),...extOf(T).map(e=>({t:e.allDay?"00:00":e.start,ext:e}))].sort((a,b)=>a.t.localeCompare(b.t)).map(x=>{if(x.ext){const e=x.ext;return `<div class="li"><span class="num tm">${e.allDay?"egész nap":e.start}</span><div class="grow"><div class="t">${esc(e.title)}</div><div class="s"><span class="dot" style="background:${esc(e.color)};width:8px;height:8px"></span> ${esc(e.calName)}${e.location?" · "+esc(e.location):""}</div></div></div>`}const[h,v]=x.own,loc=locOf(T,h);return `<div class="li"><span class="num tm ${slotHour(h)===new Date().getHours()?"now":""}">${slotRange(T,h)}</span><div class="grow"><div class="t">${esc(v)}</div>${loc?`<div class="s">${esc(loc)}</div>`:""}</div>${apptLinks(T,h,v,loc)}</div>`}).join("")||'<div class="empty">Mára nincs beírt időpont.</div>'}</div></div>`,
+    beosztas:()=>`<div class="card"><div class="row between" style="margin-bottom:6px"><h3 style="margin:0">Mai beosztás</h3><button class="btn ghost small" data-act="opennap" data-k="${T}">Napi nézet</button></div><div class="list">${[...hoursOf(T).map(([h,v])=>({t:slotLabel(h),own:[h,v]})),...extOf(T).map(e=>({t:e.allDay?"00:00":e.start,ext:e}))].sort((a,b)=>a.t.localeCompare(b.t)).map(x=>{if(x.ext){const e=x.ext;return `<div class="li"><span class="num tm">${e.allDay?"egész nap":e.start}</span><div class="grow"><div class="t">${esc(e.title)}</div><div class="s"><span class="dot" style="background:${esc(e.color)};width:8px;height:8px"></span> ${esc(e.calName)}${e.location?" · "+esc(e.location):""}</div></div></div>`}const[h,v]=x.own,loc=locOf(T,h),c=slotCol(T,h);return `<div class="li${slotCancel(T,h)?" xed":""}${c!=null?" hl":""}"${c!=null?` style="--hc:${hlVar(c)}"`:""}><span class="num tm ${slotHour(h)===new Date().getHours()?"now":""}">${slotRange(T,h)}</span><div class="grow"><div class="t">${esc(v)}${slotCancel(T,h)?' <span class="xtag">Elmaradt</span>':""}</div>${loc?`<div class="s">${esc(loc)}</div>`:""}</div>${apptLinks(T,h,v,loc)}</div>`}).join("")||'<div class="empty">Mára nincs beírt időpont.</div>'}</div></div>`,
     teendok:()=>`<div class="card"><h3>Mai teendők</h3>${tasksHTML(T)}</div>`,
     szokasok:()=>habitsToday(),
     zaras:()=>closeHTML(T,true),
@@ -497,17 +497,49 @@ const slotId=k=>String(k).replace(":","");
 const slotEnd=(day,k)=>{const e=((S.days[day]||{}).ends||{})[k]||"";return /^\d{2}:\d{2}$/.test(e)&&slotMin(e)>slotMin(k)?e:""};
 const slotEndOr60=(day,k)=>slotEnd(day,k)||hhmm(Math.min(23*60+59,slotMin(k)+60));
 const slotRange=(day,k)=>slotLabel(k)+(slotEnd(day,k)?"–"+slotEnd(day,k):"");
+/* ---------- naptár: színkiemelés, elmaradt alkalom, időtartam-sáv, ismétlődés ----------
+   dd.cols[kulcs] = színindex (szövegkiemelő), dd.cancel[kulcs] = true (elmaradt, áthúzva marad), dd.rec[kulcs] = ismétlődés-azonosító.
+   Teendő: t.c = színindex. Az ismétlődő alkalmak valódi bejegyzésként kerülnek a napokba (S.recur szabályokból). */
+const HLN=["Sárga","Zöld","Kék","Rózsaszín","Lila","Barack"];
+const hlVar=c=>c!=null&&c>=0&&c<HLN.length?`var(--mk${c+1})`:"";
+const slotCol=(day,k)=>{const c=((S.days[day]||{}).cols||{})[k];return c==null?null:+c};
+const slotCancel=(day,k)=>!!(((S.days[day]||{}).cancel||{})[k]);
+const slotEndMin=(day,k)=>{const e=slotEnd(day,k);return e?slotMin(e):slotMin(k)+60};
+function hlSwatches(attrs,cur){return `<span class="hlpick" role="group" aria-label="Kiemelés színe">${HLN.map((n,i)=>`<button type="button" class="hlsw" style="background:var(--mk${i+1})" data-act="hlset" ${attrs} data-c="${i}" aria-pressed="${cur===i}" aria-label="${n}" title="${n}"></button>`).join("")}<button type="button" class="hlsw none" data-act="hlset" ${attrs} data-c="-1" aria-pressed="${cur==null}" aria-label="Nincs kiemelés" title="Nincs kiemelés">×</button></span>`}
+const HLICON='<svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3l4 4-6.5 6.5H4.5v-4z"/><path d="M3 16h12"/></svg>';
+const RECN={d:"naponta",w:"hetente",w2:"kéthetente",m:"havonta",x:"egyedi"};
+function recLabel(r){return r.freq==="x"?`${r.n||2} naponta`:RECN[r.freq]||""}
+/* az ismétlődő szabályok alkalmainak beírása a napokba (idempotens; r.gen = az utolsó már beírt nap) */
+function recDates(r,from,to){const out=[],st=parse(r.start);if(r.freq==="m"){const dom=st.getDate();for(let i=0;i<240;i++){const y=st.getFullYear(),mo=st.getMonth()+i,last=new Date(y,mo+1,0).getDate(),d=new Date(y,mo,Math.min(dom,last)),k=iso(d);if(k>to||(r.until&&k>r.until))break;if(k>=from)out.push(k)}return out}
+  const step=r.freq==="d"?1:r.freq==="w"?7:r.freq==="w2"?14:Math.max(1,Math.min(365,+r.n||2));for(let i=0;i<2000;i++){const k=iso(addDays(st,i*step));if(k>to||(r.until&&k>r.until))break;if(k>=from)out.push(k)}return out}
+function ensureRecur(to){
+  if(!(S.recur||[]).length)return;let ch=false;to=to&&to>iso(addDays(TODAY,120))?to:iso(addDays(TODAY,120));
+  S.recur.forEach(r=>{const from=r.gen?iso(addDays(parse(r.gen),1)):r.start;if(from>to)return;
+    recDates(r,from,to).forEach(k=>{const dd=day(k);
+      if(r.kind==="teendo"){if(!dd.tasks.some(t=>t.rec===r.id))dd.tasks.push(Object.assign({id:uid(),t:r.t,done:false,rec:r.id},r.c!=null?{c:r.c}:{}))}
+      else{const h=r.time;dd.hours=dd.hours||{};const cur=dd.hours[h];if(cur&&String(cur).trim()&&cur!==r.t)return;
+        dd.hours[h]=r.t;(dd.rec=dd.rec||{})[h]=r.id;if(r.end){(dd.ends=dd.ends||{})[h]=r.end}if(r.loc){(dd.locs=dd.locs||{})[h]=r.loc}if(r.c!=null){(dd.cols=dd.cols||{})[h]=r.c}}});
+    r.gen=to;ch=true});
+  if(ch)save()}
+/* szabály törlése: a mai és későbbi, még érintetlen alkalmak is törlődnek; a múltbeliek (pl. számlázáshoz) megmaradnak */
+function delRecur(id){const r=(S.recur||[]).find(x=>x.id===id);if(!r)return;
+  Object.entries(S.days).forEach(([k,dd])=>{if(k<T||!dd)return;
+    if(dd.rec)Object.keys(dd.rec).forEach(h=>{if(dd.rec[h]===id){if(dd.hours&&dd.hours[h]===r.t&&!(dd.cancel&&dd.cancel[h])){delete dd.hours[h];["ends","locs","cols","px"].forEach(f=>{if(dd[f])delete dd[f][h]})}delete dd.rec[h]}});
+    if(dd.tasks)dd.tasks=dd.tasks.filter(t=>!(t.rec===id&&!t.done))});
+  S.recur=S.recur.filter(x=>x.id!==id)}
+function recurCard(){const rs=S.recur||[];if(!rs.length)return "";
+  return `<div class="card"><div class="row between" style="margin-bottom:6px"><h3 style="margin:0">Ismétlődő bejegyzések</h3><span class="muted" style="font-size:12px">${rs.length}</span></div><div class="list">${rs.map(r=>`<div class="li"><span class="dot" style="background:${hlVar(r.c)||"var(--gold)"}"></span><div class="grow"><div class="t">${esc(r.t)}</div><div class="s">${r.kind==="teendo"?"Teendő":esc(r.time+(r.end?"–"+r.end:""))} · ${recLabel(r)} · ${fmtDate(r.start)}-tól${r.until?` ${fmtDate(r.until)}-ig`:""}</div></div>${ui.recDel===r.id?`<button class="btn small" data-act="recdelgo" data-id="${r.id}">Igen, törlöm</button><button class="chip" data-act="recdelno">Mégse</button>`:`<button class="btn small ghost" data-act="recdel" data-id="${r.id}">Leállítás</button>`}</div>`).join("")}</div><p class="muted" style="margin:8px 0 0;font-size:12px">Leállításkor a mai és a későbbi alkalmak törlődnek, a korábbiak (és az elmaradtnak jelöltek) megmaradnak.</p></div>`}
 function moveSlot(dd,a,b){
   if(a===b)return;const H=dd.hours=dd.hours||{};const v=H[a];if(!v)return;
   H[b]=H[b]&&String(H[b]).trim()?H[b]+" · "+v:v;delete H[a];
-  ["locs","ends","px"].forEach(f=>{const o=dd[f];if(o&&o[a]!=null){if(o[b]==null)o[b]=o[a];delete o[a]}});
+  ["locs","ends","px","cols","cancel","rec"].forEach(f=>{const o=dd[f];if(o&&o[a]!=null){if(o[b]==null)o[b]=o[a];delete o[a]}});
   if(dd.ends&&dd.ends[b]&&slotMin(dd.ends[b])<=slotMin(b))delete dd.ends[b];
 }
 // negyedórás legördülő (mindig 24 órás, böngészőnyelvtől függetlenül)
 const QUARTERS=[];for(let m=0;m<24*60;m+=15)QUARTERS.push(hhmm(m));
 const qOpts=(v,from)=>{const list=QUARTERS.filter(x=>from==null||slotMin(x)>from);if(v&&!list.includes(v))list.push(v),list.sort();return list.map(x=>`<option value="${x}" ${x===v?"selected":""}>${x}</option>`).join("")};
 const startInput=(day,k)=>`<select class="tmin num" data-hstart="${k}" data-day="${day}" aria-label="Kezdés">${qOpts(slotLabel(k))}</select>`;
-const apptActs=(day,k,v,loc)=>v?`<label class="tend"><span aria-hidden="true">–</span><select class="tmin num" data-hend="${k}" data-day="${day}" aria-label="Befejezés"><option value="">vége</option>${qOpts(slotEnd(day,k),slotMin(k))}</select></label>${apptLinks(day,k,v,loc)}`:"";
+const apptActs=(day,k,v,loc)=>v?`<label class="tend"><span aria-hidden="true">–</span><select class="tmin num" data-hend="${k}" data-day="${day}" aria-label="Befejezés"><option value="">vége</option>${qOpts(slotEnd(day,k),slotMin(k))}</select></label><button type="button" class="alink hlbtn" data-act="hlpick" data-day="${day}" data-h="${k}" aria-expanded="${ui.hlPick===day+"|"+k}" aria-label="Kiemelés színe" title="Kiemelés színe"${slotCol(day,k)!=null?` style="background:${hlVar(slotCol(day,k))}"`:""}>${HLICON}</button><button type="button" class="alink" data-act="apcancel" data-day="${day}" data-h="${k}" aria-pressed="${slotCancel(day,k)}" title="${slotCancel(day,k)?"Mégis megvolt":"Elmaradt: áthúzva megmarad a naptárban"}">${slotCancel(day,k)?"Elmaradt ✓":"Elmaradt"}</button>${((S.days[day]||{}).rec||{})[k]?`<span class="alink recmark" title="Ismétlődő bejegyzés">↻</span>`:`<button type="button" class="alink" data-act="recfrom" data-day="${day}" data-h="${k}" title="Ismétlődővé teszem">↻ Ismétlés</button>`}${apptLinks(day,k,v,loc)}${ui.hlPick===day+"|"+k?hlSwatches(`data-day="${day}" data-h="${k}"`,slotCol(day,k)):""}`:"";
 function mondayOf(k){const d=parse(k);return addDays(d,-((d.getDay()+6)%7))}
 function hoursOf(k){const dd=S.days[k];return dd&&dd.hours?Object.entries(dd.hours).filter(([,v])=>v&&String(v).trim()).sort((a,b)=>slotMin(a[0])-slotMin(b[0])):[]}
 function weekLabel(m){const e=addDays(m,6);return cap(MONTHS[m.getMonth()])+" "+m.getDate()+". – "+(e.getMonth()!==m.getMonth()?MONTHS[e.getMonth()]+" ":"")+e.getDate()+"."}
@@ -527,6 +559,7 @@ function dayPanels(sel){
 }
 function vNaptar(){
   extLoad(false);
+  ensureRecur(ui.calMode==="honap"?iso(new Date(+ui.calMonth.slice(0,4),+ui.calMonth.slice(5,7),7)):iso(addDays(parse(ui.selDay),14)));
   const mode=ui.calMode;
   const ctrls=`<div class="tabs">${MODES.map(([k,l])=>`<button data-act="calmode" data-k="${k}" aria-pressed="${mode===k}">${l}</button>`).join("")}</div><span class="row" style="gap:6px"><button class="iconbtn" data-act="calnav" data-d="-1" aria-label="Előző">‹</button><button class="btn ghost small" data-act="caltoday">Ma</button><button class="iconbtn" data-act="calnav" data-d="1" aria-label="Következő">›</button></span><button class="btn" data-act="qadd">+ Gyors hozzáadás</button>`;
   let title,body,hand;
@@ -544,7 +577,7 @@ function vNaptar(){
       cells+=`<button data-anchor="d:${k}" class="day ${d.getMonth()!==M-1?"out":""} ${k===T?"today":""} ${sc===5?"gold":""}" data-act="opennap" data-k="${k}" ${sc===5?'title="Arany nap: mind az 5 lépés megvolt"':""}>
         <span class="n num">${d.getDate()}</span>${(()=>{const pm=periodMark(k);return pm?`<span class="pmark ${pm}" data-s="${pm==="start"?"K":"Z"}">${pm==="start"?"Kezdet":"Zárás"}</span>`:""})()}${sc===5?`<span class="goldmark" aria-hidden="true">${TH.svg(ICONS.crown).replace(/width="\d+" height="\d+"/,'width="18" height="16"')}</span>`:""}
         <span class="marks">${cs.map(c=>`<span class="dot" style="background:var(--p${c.pillar+1})" title="${esc(c.title)}"></span>`).join("")}</span>
-        ${hrs.length?`<span class="mini"><b>${pad(hrs[0][0])}:00</b> ${esc(hrs[0][1])}</span>`:""}${hrs.length>1?`<span class="mini">+${hrs.length-1} időpont</span>`:""}${tk&&hrs.length<2?`<span class="mini">${tk} teendő</span>`:""}${extOf(k).slice(0,2).map(e=>`<span class="mini extmini" style="--c:${esc(e.color)}">${e.allDay?"":`<b>${e.start}</b> `}${esc(e.title)}</span>`).join("")}${extOf(k).length>2?`<span class="mini">+${extOf(k).length-2} más naptárból</span>`:""}
+        ${hrs.length?`<span class="mini${slotCancel(k,hrs[0][0])?" xed":""}"${slotCol(k,hrs[0][0])!=null?` style="background:${hlVar(slotCol(k,hrs[0][0]))}"`:""}><b>${slotLabel(hrs[0][0])}</b> ${esc(hrs[0][1])}</span>`:""}${hrs.length>1?`<span class="mini">+${hrs.length-1} időpont</span>`:""}${tk&&hrs.length<2?`<span class="mini">${tk} teendő</span>`:""}${extOf(k).slice(0,2).map(e=>`<span class="mini extmini" style="--c:${esc(e.color)}">${e.allDay?"":`<b>${e.start}</b> `}${esc(e.title)}</span>`).join("")}${extOf(k).length>2?`<span class="mini">+${extOf(k).length-2} más naptárból</span>`:""}
         <span class="meter"><i style="width:${sc*20}%"></i></span></button>`;
       if(i===34&&addDays(start,35).getMonth()!==M-1)break;
     }
@@ -556,7 +589,7 @@ function vNaptar(){
         <button class="whead" data-act="opennap" data-k="${k}"><span class="wd2">${WD[i]}</span><span class="wn">${d.getDate()}</span></button>${(()=>{const pm=periodMark(k);return pm?`<span class="pmark ${pm}" style="align-self:flex-start">${pm==="start"?"Periódus kezdete":"Periódus zárása"}</span>`:""})()}
         <div class="meter" title="Napi lépések: ${sc}/5"><i style="width:${sc*20}%"></i></div>
         ${extOf(k).map(e=>`<div class="wappt extappt" style="--c:${esc(e.color)}"><span class="num">${e.allDay?"Egész nap":e.start}</span>${esc(e.title)}<span class="extsrc">${esc(e.calName)}</span></div>`).join("")}
-        ${hrs.map(([h,v])=>{const loc=locOf(k,h);return `<div class="wappt"><span class="num">${slotRange(k,h)}</span>${esc(v)}${loc?`<a class="wloc" href="${mapURL(loc)}" target="_blank" rel="noopener">${esc(loc)}</a>`:""}</div>`}).join("")}
+        ${hrs.map(([h,v])=>{const loc=locOf(k,h),c=slotCol(k,h);return `<div class="wappt${slotCancel(k,h)?" xed":""}"${c!=null?` style="background:${hlVar(c)}"`:""}><span class="num">${slotRange(k,h)}</span>${slotCancel(k,h)?'<span class="xtag">Elmaradt</span>':""}${esc(v)}${loc?`<a class="wloc" href="${mapURL(loc)}" target="_blank" rel="noopener">${esc(loc)}</a>`:""}</div>`}).join("")}
         ${cs.map(c=>`<div class="wcont"><span class="dot" style="background:var(--p${c.pillar+1})"></span><span>${c.format}: ${esc(c.title)}</span></div>`).join("")}
         ${(dd.tasks||[]).map(t=>`<div class="wtask ${t.done?"done":""}"><button class="cbx" data-act="task" data-day="${k}" data-id="${t.id}" aria-pressed="${t.done}" aria-label="Kész">${t.done?"✓":""}</button><span class="t">${esc(t.t)}</span></div>`).join("")}
         <form class="wform" data-form="task" data-day="${k}"><input type="text" id="newtask-${k}" placeholder="+ teendő" aria-label="Új teendő: ${fmtDate(k)}"></form>
@@ -567,11 +600,22 @@ function vNaptar(){
     const nowH=new Date().getHours();
     const own=Object.keys(dd.hours||{}).filter(x=>String((dd.hours||{})[x]||"").trim());
     const rowH=[...new Set(HOURS.concat(own.map(slotHour)))].sort((a,b)=>a-b);
-    const hrRow=(key,h)=>{const v=(dd.hours||{})[key]||"",loc=locOf(sel,key),id=sel+"-"+slotId(key);return `<div data-anchor="h:${sel}:${pad(h)}" class="hr ${sel===T&&h===nowH?"now":""}"><span class="hh" id="hh-${id}">${v?startInput(sel,key):`<label class="num" for="hr-${id}">${pad(h)}:00</label>`}</span><input type="text" id="hr-${id}" data-hour="${key}" data-day="${sel}" value="${esc(v)}" aria-label="${slotLabel(key)} időpont"><input type="text" class="locin" id="loc-${id}" data-loc="${key}" data-day="${sel}" value="${esc(loc)}" aria-label="${slotLabel(key)} helyszín" placeholder="${v?"Helyszín":""}"><span class="hacts" id="hacts-${id}">${apptActs(sel,key,v,loc)}</span></div>`};
+    // időtartam-sáv: minden sor kitöltve az időpont végéig (pl. 8:00–9:30 → a 9-es sor feléig), a kiemelés színével
+    const apps=own.map(x=>({k:x,a:slotMin(x),b:slotEndMin(sel,x),c:slotCol(sel,x),x:slotCancel(sel,x),t:(dd.hours||{})[x]}));
+    const rowStarts=[];rowH.forEach(h=>{const ks=own.filter(x=>slotHour(x)===h).sort((a,b)=>slotMin(a)-slotMin(b));(ks.length?ks.map(slotMin):[h*60]).forEach(m=>rowStarts.push(m))});
+    const bandOf=(key)=>{const r0=slotMin(key),i=rowStarts.indexOf(r0),r1=i>=0&&i<rowStarts.length-1?Math.max(r0+15,rowStarts[i+1]):r0+60;
+      const ap=apps.find(x=>x.a<r1&&x.b>r0&&(x.a>=r0||x.k!==key));if(!ap)return "";const f0=Math.max(0,(ap.a-r0)/(r1-r0)*100),f1=Math.min(100,(ap.b-r0)/(r1-r0)*100);
+      return ` band${ap.x?" bandx":""}${ap.a<r0?" bandcont":""}" style="--b0:${f0.toFixed(1)}%;--b1:${f1.toFixed(1)}%;--hc:${hlVar(ap.c)||"var(--band)"}" data-cont="${ap.a<r0?esc(ap.t||""):""}`};
+    const hrRow=(key,h)=>{const v=(dd.hours||{})[key]||"",loc=locOf(sel,key),id=sel+"-"+slotId(key);return `<div data-anchor="h:${sel}:${pad(h)}" class="hr ${sel===T&&h===nowH?"now":""}${slotCancel(sel,key)&&v?" cancel":""}${bandOf(key)}"><span class="hh" id="hh-${id}">${v?startInput(sel,key):`<label class="num" for="hr-${id}">${pad(h)}:00</label>`}</span><input type="text" id="hr-${id}" data-hour="${key}" data-day="${sel}" value="${esc(v)}" aria-label="${slotLabel(key)} időpont"${!v?(()=>{const ap=apps.find(x=>x.a<slotMin(key)&&x.b>slotMin(key));return ap?` placeholder="↳ ${esc(ap.t)} (${slotRange(sel,ap.k)})"`:""})():""}><input type="text" class="locin" id="loc-${id}" data-loc="${key}" data-day="${sel}" value="${esc(loc)}" aria-label="${slotLabel(key)} helyszín" placeholder="${v?"Helyszín":""}"><span class="hacts" id="hacts-${id}">${apptActs(sel,key,v,loc)}</span></div>`};
     const hoursHTML=rowH.map(h=>{const ks=own.filter(x=>slotHour(x)===h).sort((a,b)=>slotMin(a)-slotMin(b));return ks.length?ks.map(x=>hrRow(x,h)).join(""):hrRow(String(h),h)}).join("");
     body=`<div class="card page daypage" data-anchor="d:${sel}"><div class="row between dp-top"><div class="row" style="gap:10px"><div class="eyebrow">Időbeosztás</div>${pointsChip(sel)}</div><button class="btn gold small" data-act="tray">Matrica a lapra</button></div><div class="dp-cols"><div>${extOf(sel).length?`<div class="extlist"><div class="eyebrow" style="margin-bottom:6px">Más naptárakból</div>${extOf(sel).map(e=>`<div class="li"><span class="dot" style="background:${esc(e.color)}"></span><span class="num tm">${extLabel(e)}</span><div class="grow"><div class="t">${esc(e.title)}</div><div class="s">${esc(e.calName)}${e.location?" · "+esc(e.location):""}</div></div></div>`).join("")}</div>`:""}<div class="hours">${hoursHTML}</div><p class="muted" style="font-size:12px;margin:10px 0 0">Írd be az időpontot, mellé a helyszínt: azonnal a tervezőbe mentődik. A Térkép a Google Térképet nyitja meg. A Google Naptárral és a telefonod naptárával a <a href="#beallitasok" data-act="tosync">Beállítások → Naptár-szinkron</a> alatt kötheted össze.</p></div>${dayPanels(sel)}</div>${board(activeBoard)}</div>`;
   }
-  return head(title,mode==="nap"?"Napi nézet":mode==="het"?"Heti nézet":"Havi nézet",ctrls,hand||"")+extStatus()+body;
+  // elmaradt alkalmak a hónapban (számlázáskor visszanézhető)
+  const xm=mode==="honap"?ui.calMonth:(mode==="het"?iso(mondayOf(ui.selDay)):ui.selDay).slice(0,7);
+  const xl=[];Object.keys(S.days).filter(k=>k.slice(0,7)===xm).sort().forEach(k=>{const dd=S.days[k];if(dd&&dd.cancel)Object.keys(dd.cancel).filter(h=>dd.cancel[h]&&dd.hours&&dd.hours[h]).sort((a,b)=>slotMin(a)-slotMin(b)).forEach(h=>xl.push([k,h,dd.hours[h]]))});
+  const [xY,xM]=xm.split("-").map(Number);
+  const xcard=xl.length?`<div class="card"><div class="row between" style="margin-bottom:6px"><h3 style="margin:0">Elmaradt alkalmak · ${xY}. ${MONTHS[xM-1]}</h3><span class="chip">${xl.length}</span></div><div class="list">${xl.map(([k,h,v])=>`<div class="li xed"><span class="num tm" style="width:auto;min-width:96px">${fmtDate(k)} ${slotRange(k,h)}</span><div class="grow"><div class="t">${esc(v)}</div></div><button class="btn small ghost" data-act="opennap" data-k="${k}">Megnyitás</button></div>`).join("")}</div></div>`:"";
+  return head(title,mode==="nap"?"Napi nézet":mode==="het"?"Heti nézet":"Havi nézet",ctrls,hand||"")+extStatus()+body+xcard+recurCard();
 }
 
 function vKapcsolatok(){
@@ -891,7 +935,7 @@ function closeHTML(k,card){
   if(card&&ui.qEdit){const qs=questions();return `<div class="card stack" id="estizaras" style="gap:10px"><div class="row between"><h3 style="margin:0">Esti zárás: a kérdéseid</h3><button class="btn small" data-act="qedit">Kész</button></div>
     <p class="muted" style="margin:0;font-size:12.5px">Írd át őket a saját szavaidra. Legfeljebb 5 kérdés lehet; minden este ezekre válaszolsz.</p>
     ${qs.map((q,i)=>`<div class="row" style="gap:6px;flex-wrap:nowrap"><label class="f grow" style="margin:0">${i+1}. kérdés<input type="text" data-qset="${i}" value="${esc(q)}" maxlength="120"></label>${qs.length>1?`<button class="iconbtn" data-act="qdel" data-i="${i}" aria-label="${i+1}. kérdés törlése" style="align-self:flex-end">×</button>`:""}</div>`).join("")}
-    <div class="row between">${qs.length<5?'<button class="chip" data-act="qadd">+ Új kérdés</button>':"<span></span>"}<button class="nc-skip" data-act="qreset">Eredeti kérdések</button></div>
+    <div class="row between">${qs.length<5?'<button class="chip" data-act="qaddq">+ Új kérdés</button>':"<span></span>"}<button class="nc-skip" data-act="qreset">Eredeti kérdések</button></div>
     <div class="lab2" style="margin-top:6px">„Milyen volt a napod?” gombok (a rosszabbtól a jobbig)</div>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px">${moods().map((m,i)=>`<input type="text" data-moodset="${i}" value="${esc(m)}" maxlength="20" aria-label="${i+1}. hangulat">`).join("")}</div></div>`}
   const inner=`<div class="stack" style="gap:10px">${questions().map((q,i)=>!String(q).trim()?"":`<label class="f">${esc(q)}<input type="text" id="close-${k}-${i}" data-close="${k}" data-q="${i}" value="${esc((c.a||[])[i]||"")}"></label>`).join("")}
@@ -1492,7 +1536,7 @@ function checklistCard(){
   <div class="list">${items.map(([l,ok,act])=>`<div class="li ${ok?"done":""}"><span class="cbx" aria-hidden="true" ${ok?'aria-pressed="true"':""}>${ok?"✓":""}</span><div class="grow t">${l}</div>${ok?"":act}</div>`).join("")}</div></div>`;
 }
 /* ---------- superadmin (Polymaind) ---------- */
-const ADM_TABS=[["attekintes","Áttekintés"],["varolista","Várólista"],["felhasznalok","Regisztrálók"],["arculat","Sikermaker-arculat"],["markak","Márkák"],["naplo","Napló"]];
+const ADM_TABS=[["attekintes","Áttekintés"],["varolista","Várólista"],["felhasznalok","Regisztrálók"],["whitelabel","White label"],["arculat","Sikermaker-arculat"],["markak","Márkák"],["naplo","Napló"]];
 const SUB_PLANS=[["ingyenes","Ingyenes"],["pro","Pro"]];
 const SUB_STATUS=[["probaido","Próbaidő"],["aktiv","Aktív"],["lejart","Lejárt"],["lemondva","Lemondva"],["ajandek","Ajándék"]];
 const lbl=(arr,k)=>(arr.find(x=>x[0]===k)||[k,k])[1];
@@ -1500,10 +1544,15 @@ const fmtLaunch=s=>{try{return new Intl.DateTimeFormat("hu-HU",{timeZone:"Europe
 // datetime-local mezőhöz: a böngésző helyi ideje szerint (magyar gépen magyar idő)
 const toLocalInput=s=>{const x=new Date(s);if(isNaN(x))return"";const p2=n=>String(n).padStart(2,"0");return `${x.getFullYear()}-${p2(x.getMonth()+1)}-${p2(x.getDate())}T${p2(x.getHours())}:${p2(x.getMinutes())}`};
 const dt=s=>s?fmtDate(String(s).slice(0,10))+" "+String(s).slice(0,4):"–";
+/* legutóbbi regisztrálók táblázata (név, e-mail, dátum, állapot) */
+function admRecent(list,title,uf,brand){const dt=s=>s?fmtDate(String(s).slice(0,10)):"–";
+  return `<div class="card"><div class="row between" style="margin-bottom:6px"><h3 style="margin:0">${esc(title)}</h3><button class="btn small ghost" data-act="admuf" data-k="${uf}" data-go="1">Mind a Regisztrálók között</button></div>
+  ${list.length?`<div class="tablewrap"><table><thead><tr><th>Név</th><th>E-mail</th><th>Regisztrált</th>${brand?"<th>Márka</th>":""}<th>Állapot</th><th></th></tr></thead><tbody>${list.map(u=>`<tr><td><strong>${esc(u.name||"–")}</strong></td><td><a href="mailto:${esc(u.email)}">${esc(u.email)}</a></td><td class="num">${dt(u.created_at)}</td>${brand?`<td>${esc((u.brandAccess&&u.brandAccess.slug)||u.brand||"–")}</td>`:""}<td><span class="row" style="gap:4px">${u.confirmed?'<span class="chip good">megerősítve</span>':'<span class="chip warn">nincs megerősítve</span>'}${u.newsletter?'<span class="chip">hírlevél</span>':""}${u.sub&&!brand?`<span class="chip">${lbl(SUB_PLANS,u.sub.plan)}</span>`:""}</span></td><td><button class="btn small ghost" data-act="admuser" data-id="${u.id}">Kezelés</button></td></tr>`).join("")}</tbody></table></div>`:'<div class="empty">Még nincs regisztráló.</div>'}</div>`}
 async function admLoad(what){
   ui.adm=ui.adm||{};ui.adm.loading=what;ui.adm.err="";render();
   try{
-    if(what==="attekintes")ui.adm.overview=(await ctx.admin("overview")).overview;
+    // az áttekintés és a White label fül a felhasználólistát is betölti (legutóbbi regisztrálók)
+    if(what==="attekintes"||what==="whitelabel"){const [o,u]=await Promise.all([ctx.admin("overview"),ctx.admin("users")]);ui.adm.users=u.users;ui.adm.overview=o.overview}
     if(what==="felhasznalok")ui.adm.users=(await ctx.admin("users")).users;
     if(what==="markak")ui.adm.brands=(await ctx.admin("brands")).brands;
     if(what==="varolista")ui.adm.waitlist=await ctx.admin("waitlist");
@@ -1518,17 +1567,21 @@ function vAdmin(){
   activeBoard=null;
   if(!ctx.superadmin)return head("Admin","Nincs hozzáférés")+'<div class="card empty">Ez az oldal csak a superadminnak érhető el.</div>';
   const a=ui.adm=ui.adm||{},tab=ui.admTab||"attekintes";
-  const need={varolista:"waitlist",attekintes:"overview",felhasznalok:"users",arculat:"platform",markak:"brands",naplo:"audit"}[tab];
+  const need={varolista:"waitlist",attekintes:"overview",whitelabel:"overview",felhasznalok:"users",arculat:"platform",markak:"brands",naplo:"audit"}[tab];
   if(!a[need]&&a.loading!==tab&&!a.err)setTimeout(()=>admLoad(tab),0);
   const tabs=`<div class="tabs">${ADM_TABS.map(([k,l])=>`<button data-act="admtab" data-k="${k}" aria-pressed="${tab===k}">${l}</button>`).join("")}<button data-act="admreload" data-k="${tab}">↻ Frissítés</button></div>`;
   let body="";
   if(a.err)body=`<div class="card"><p style="margin:0">${esc(a.err)}</p></div>`;
   else if(!a[need])body=`<div class="card"><div class="spinner" role="status" aria-label="Betöltés"></div></div>`;
-  else if(tab==="attekintes"){const o=a.overview,wlb=o.wlBrands||{};
-    body=`<p class="muted" style="margin:0 0 10px;font-size:12.5px">A számok a Sikermaker saját felhasználóiról szólnak. A white label márkákon (pl. ${esc(Object.keys(wlb)[0]||"bea-szalon")}) át használók külön, lent.</p>
+  else if(tab==="attekintes"){const o=a.overview,own=(a.users||[]).filter(u=>!u.brandAccess).sort((x,y)=>String(y.created_at||"").localeCompare(String(x.created_at||""))).slice(0,15);
+    body=`<p class="muted" style="margin:0 0 10px;font-size:12.5px">A Sikermaker saját felhasználói. A white label márkák felhasználói a <button class="alink2 strong" data-act="admtab" data-k="whitelabel">White label</button> fülön vannak.</p>
     <div class="grid g4">${[["Regisztrált",o.users],["Megerősített e-mail",o.confirmed],["Új az elmúlt 7 napban",o.new7],["Aktív az elmúlt 7 napban",o.active7]].map(([l,v])=>`<div class="card kpi"><div class="v num">${v}</div><div class="l">${l}</div></div>`).join("")}</div>
-    <div class="grid g2"><div class="card"><h3>Előfizetések állapota</h3>${Object.keys(o.byStatus).length?`<div class="list">${Object.entries(o.byStatus).map(([k,v])=>`<div class="li"><div class="grow t">${lbl(SUB_STATUS,k)}</div><b class="num">${v}</b></div>`).join("")}</div>`:'<div class="empty">Még senkinek nincs beállított előfizetése (mindenki ingyenes).</div>'}<p class="muted" style="font-size:12px;margin:8px 0 0">Új az elmúlt 30 napban: ${o.new30}</p></div>
-    <div class="card"><h3>White label márkák felhasználói</h3>${Object.keys(wlb).length?`<div class="list">${Object.entries(wlb).map(([k,v])=>`<div class="li"><div class="grow"><div class="t">${esc(k)}</div><div class="muted" style="font-size:12px">új 7 napban: ${v.new7} · aktív 7 napban: ${v.active7}</div></div><b class="num">${v.users}</b><button class="btn small ghost" data-act="admwlist" data-k="${esc(k)}">Lista</button></div>`).join("")}</div>`:'<div class="empty">Még senki nem használja az appot white label márkán át.</div>'}</div></div>`;}
+    <div class="card"><h3>Előfizetések állapota</h3>${Object.keys(o.byStatus).length?`<div class="list">${Object.entries(o.byStatus).map(([k,v])=>`<div class="li"><div class="grow t">${lbl(SUB_STATUS,k)}</div><b class="num">${v}</b></div>`).join("")}</div>`:'<div class="empty">Még senkinek nincs beállított előfizetése (mindenki ingyenes).</div>'}<p class="muted" style="font-size:12px;margin:8px 0 0">Új az elmúlt 30 napban: ${o.new30}</p></div>
+    ${admRecent(own,"Legutóbbi regisztrálók","sm")}`;}
+  else if(tab==="whitelabel"){const o=a.overview,wlb=o.wlBrands||{},wl=(a.users||[]).filter(u=>u.brandAccess).sort((x,y)=>String(y.created_at||"").localeCompare(String(x.created_at||""))).slice(0,15);
+    body=`<p class="muted" style="margin:0 0 10px;font-size:12.5px">A white label márkákon át használók. Ezek nem számítanak bele az Áttekintés számaiba.</p>
+    <div class="card"><h3>Márkák felhasználói</h3>${Object.keys(wlb).length?`<div class="list">${Object.entries(wlb).map(([k,v])=>`<div class="li"><div class="grow"><div class="t">${esc(k)}</div><div class="muted" style="font-size:12px">új 7 napban: ${v.new7} · aktív 7 napban: ${v.active7}</div></div><b class="num">${v.users}</b><button class="btn small ghost" data-act="admwlist" data-k="${esc(k)}">Lista</button></div>`).join("")}</div>`:'<div class="empty">Még senki nem használja az appot white label márkán át.</div>'}</div>
+    ${admRecent(wl,"Legutóbbi regisztrálók a márkákon","all",true)}`;}
   else if(tab==="varolista"){const w=a.waitlist,list=w.waitlist||[],dl=list.filter(x=>x.downloads>0).length,wk=list.filter(x=>Date.now()-Date.parse(x.created_at)<7*864e5).length;
     body=w.missing?'<div class="card"><p style="margin:0">A várólista táblája még nincs létrehozva (0009_waitlist.sql).</p></div>':
     `<div class="card status" style="box-shadow:none;gap:14px"><div class="grow"><b>Regisztráció: ${w.signupOpen?"NYITVA":"ZÁRVA (várólista)"}</b><div class="muted" style="font-size:12.5px">${w.signupOpen?"Bárki létrehozhat fiókot. A landing és a belépőképernyő a regisztrációt kínálja.":"Új fiók nem hozható létre (ezt az adatbázis is kikényszeríti). A landing és a belépőképernyő e-mail-címet gyűjt, és utána letölthető a Káoszmanager."}</div></div>
@@ -1608,20 +1661,31 @@ async function admDo(action,payload,okMsg,reload){
   catch(e){toast(e.message==="not_confirmed"?"Csak megerősített e-mail-című felhasználó tehető adminná.":e.message==="root"?"A fő admin a Vercel beállításából jön, innen nem módosítható.":e.message==="self"?"A saját fiókodon ezt nem módosíthatod.":e.message==="user_not_found"?"Nincs ilyen e-mail-címmel regisztrált felhasználó.":e.message==="bad_slug"?"Az azonosító csak kisbetűt, számot és kötőjelet tartalmazhat.":"Nem sikerült. Próbáld újra.")}
 }
 /* ---------- gyors hozzáadás (a napi nézet megnyitása nélkül) ---------- */
-function openQuickAdd(kind,date){
+function openQuickAddKeep(){openQuickAdd(ui.qa.kind,ui.qa.date,true)}
+function openQuickAdd(kind,date,keep){
   const k=date||(ui.calMode==="honap"&&ui.calMonth!==ym(TODAY)?ui.calMonth+"-01":(ui.calMode==="honap"?T:ui.selDay))||T;
-  ui.qa={kind:kind||"ido",date:k};
+  if(!keep)ui.qa={kind:kind||"ido",date:k};
   const q=ui.qa,nowH=Math.min(21,Math.max(7,new Date().getHours()+1));
   $("#layer").innerHTML=`<div class="modal" data-act="close"><form class="sheet" data-form="qadd"><div class="grabber" aria-hidden="true"></div><div class="row between"><h2>Gyors hozzáadás</h2><button type="button" class="iconbtn" data-act="close" aria-label="Bezárás">×</button></div>
   <div class="tabs">${[["ido","Időpont"],["teendo","Teendő"]].map(([v,l])=>`<button type="button" data-act="qakind" data-k="${v}" aria-pressed="${q.kind===v}">${l}</button>`).join("")}</div>
   <label class="f">${q.kind==="ido"?"Mi lesz?":"Mit kell elintézni?"}<input type="text" id="qa-title" maxlength="120" required placeholder="${q.kind==="ido"?"Például: Bemutató Minta Katának":"Például: Csomag összekészítése"}"></label>
   ${q.kind==="ido"?`<div class="grid g2"><label class="f">Nap<input type="date" id="qa-date" value="${q.date}" required></label><div class="grid g2" style="gap:10px"><label class="f">Kezdés<select id="qa-hour">${qOpts(pad(nowH)+":00")}</select></label><label class="f">Befejezés<select id="qa-end"><option value="">Nincs megadva</option>${qOpts("")}</select></label></div></div><label class="f">Helyszín (nem kötelező)<input type="text" id="qa-loc" maxlength="120" placeholder="Például: online, vagy egy cím"></label>`
   :`<label class="f">Mikorra?<select id="qa-when"><option value="nap">Egy adott napra</option><option value="het">Valamikor ezen a héten</option><option value="honap">Valamikor ebben a hónapban</option></select></label><label class="f" id="qa-datewrap">Nap<input type="date" id="qa-date" value="${q.date}"></label>`}
+  <fieldset class="qarec"><legend>Ismétlődés</legend><div class="grid g2" style="gap:10px"><label class="f">Milyen gyakran?<select id="qa-rep">${[["","Nem ismétlődik"],["d","Naponta"],["w","Hetente"],["w2","Kéthetente"],["m","Havonta"],["x","Egyedi gyakoriság"]].map(([v,l])=>`<option value="${v}" ${(q.rep||"")===v?"selected":""}>${l}</option>`).join("")}</select></label><label class="f" id="qa-nwrap" ${q.rep==="x"?"":"hidden"}>Hány naponta?<input type="number" id="qa-n" min="1" max="365" value="${q.n||3}"></label><label class="f">Meddig? (nem kötelező)<input type="date" id="qa-until"></label></div>${q.kind==="ido"?"":'<p class="muted" style="margin:6px 0 0;font-size:12px">Ismétlődő teendő mindig egy adott napra kerül (a választott naptól).</p>'}</fieldset>
   <div class="row between"><span class="muted" style="font-size:12px">A tervezőbe mentjük; a telefonos naptáradba a szinkron viszi át.</span><button class="btn">Hozzáadás</button></div></form></div>`;
-  setTimeout(()=>{const i=$("#qa-title");i&&i.focus()},50);
+  if(q.preset){const P=q.preset;setTimeout(()=>{const set=(id,v)=>{const e=$(id);if(e&&v!=null)e.value=v};set("#qa-title",P.t);set("#qa-date",P.date);set("#qa-hour",P.time);set("#qa-end",P.end||"");set("#qa-loc",P.loc||"");const r=$("#qa-rep");if(r)r.focus()},40)}
+  setTimeout(()=>{const i=$("#qa-title");i&&!q.preset&&i.focus()},50);
 }
 function saveQuickAdd(){
   const title=$("#qa-title").value.trim();if(!title){toast("Írd be, mi lesz.");return}
+  const rep=($("#qa-rep")||{}).value||"";
+  if(rep){ // ismétlődő bejegyzés: szabály + a következő alkalmak beírása
+    const k=($("#qa-date")||{}).value||T,until=($("#qa-until")||{}).value||"",n=Math.max(1,Math.min(365,+(($("#qa-n")||{}).value)||3));
+    const r={id:uid(),kind:ui.qa.kind==="ido"?"ido":"teendo",t:title,start:k,freq:rep,created:T};if(rep==="x")r.n=n;if(until&&until>=k)r.until=until;
+    if(r.kind==="ido"){const tv=$("#qa-hour").value,ev=($("#qa-end")||{}).value||"",loc=($("#qa-loc").value||"").trim();if(!/^\d{2}:\d{2}$/.test(tv)){toast("Add meg a kezdés időpontját.");return}r.time=tv;if(/^\d{2}:\d{2}$/.test(ev)&&slotMin(ev)>slotMin(tv))r.end=ev;if(loc)r.loc=loc;
+      const src=ui.qa.preset;if(src){const c=slotCol(src.date,src.time);if(c!=null)r.c=c;const dd=day(src.date);if(src.time!==tv&&dd.hours&&dd.hours[src.time]===title)delete dd.hours[src.time]}}
+    else if(($("#qa-when")||{}).value&&$("#qa-when").value!=="nap"){toast("Ismétlődő teendőhöz válaszd az „Egy adott napra” lehetőséget.");return}
+    (S.recur=S.recur||[]).push(r);ensureRecur();save();closeForm();toast(`Ismétlődő bejegyzés: ${recLabel(r)}, ${fmtDate(k)}-tól`);render();return}
   if(ui.qa.kind==="ido"){
     const k=$("#qa-date").value,tv=$("#qa-hour").value,ev=($("#qa-end")||{}).value||"",loc=($("#qa-loc").value||"").trim();if(!k){toast("Válassz napot.");return}
     if(!/^\d{2}:\d{2}$/.test(tv)){toast("Add meg a kezdés időpontját.");return}
@@ -2185,7 +2249,7 @@ document.addEventListener("click",e=>{
       if(r.logos.length)d.logo=r.logos[r.logo!=null?r.logo:0].url;
       ui.dsImport=null;repaint();render();toast("Átvettük a design systemből. Nézd meg az előnézetet, és mentsd el.");break}
     case"qedit":ui.qEdit=!ui.qEdit;render();break;
-    case"qadd":{const q=(S.settings.questions||Q_DEFAULT).slice();if(q.length<5){q.push("");S.settings.questions=q;save();render();setTimeout(()=>{const el=document.querySelector(`[data-qset="${q.length-1}"]`);el&&el.focus()},30)}break}
+    case"qaddq":{const q=(S.settings.questions||Q_DEFAULT).slice();if(q.length<5){q.push("");S.settings.questions=q;save();render();setTimeout(()=>{const el=document.querySelector(`[data-qset="${q.length-1}"]`);el&&el.focus()},30)}break}
     case"qdel":{const q=(S.settings.questions||Q_DEFAULT).slice();q.splice(+b.dataset.i,1);S.settings.questions=q;save();render();break}
     case"qreset":delete S.settings.questions;save();render();toast("Visszaállítva az eredeti kérdésekre.");break;
     case"dedit":ui.dashEdit=!ui.dashEdit;ui.sel=null;render();break;
@@ -2201,6 +2265,16 @@ document.addEventListener("click",e=>{
     case"medelno":ui.meDel=false;render();break;
     case"export":{const blob=new Blob([JSON.stringify(S,null,2)],{type:"application/json"}),u=URL.createObjectURL(blob),a2=document.createElement("a");a2.href=u;a2.download="sikermaker-adataim-"+T+".json";document.body.appendChild(a2);a2.click();a2.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);break}
     case"demoplan":ctx.setDemoPlan(b.dataset.k);break;
+    case"hlpick":{const key=b.dataset.task?b.dataset.day+"|t"+b.dataset.task:b.dataset.day+"|"+b.dataset.h;ui.hlPick=ui.hlPick===key?null:key;render();break}
+    case"hlset":{const c=+b.dataset.c,dd=day(b.dataset.day);
+      if(b.dataset.task){const t=dd.tasks.find(x=>x.id===b.dataset.task);if(t){if(c<0)delete t.c;else t.c=c}}
+      else{const h=b.dataset.h;dd.cols=dd.cols||{};if(c<0)delete dd.cols[h];else dd.cols[h]=c}
+      ui.hlPick=null;save();render();break}
+    case"apcancel":{const dd=day(b.dataset.day),h=b.dataset.h;dd.cancel=dd.cancel||{};if(dd.cancel[h])delete dd.cancel[h];else dd.cancel[h]=true;save();toast(dd.cancel[h]?"Elmaradtnak jelölve: áthúzva megmarad a naptárban.":"Visszaállítva: megvolt.");render();break}
+    case"recfrom":{const k=b.dataset.day,h=b.dataset.h,dd=day(k);const v=(dd.hours||{})[h];if(!v)break;openQuickAdd("ido",k);ui.qa.preset={t:v,date:k,time:slotLabel(h),end:slotEnd(k,h),loc:locOf(k,h)};ui.qa.rep="w";openQuickAddKeep();break}
+    case"recdel":ui.recDel=b.dataset.id;render();break;
+    case"recdelno":ui.recDel=null;render();break;
+    case"recdelgo":delRecur(b.dataset.id);ui.recDel=null;save();toast("Az ismétlődés leállítva.");render();break;
     case"ordmonth":{const d=+b.dataset.d;if(!d){ui.ordMonth=null}else{const [y,mo]=(ui.ordMonth||ym(TODAY)).split("-").map(Number);const nm=ym(new Date(y,mo-1+d,1));ui.ordMonth=nm>=ym(TODAY)?null:nm}render();break}
     case"nummonth":{const d=+b.dataset.d;if(!d){ui.numMonth=null}else{const [y,mo]=(ui.numMonth||ym(TODAY)).split("-").map(Number);const nm=ym(new Date(y,mo-1+d,1));ui.numMonth=nm>=ym(TODAY)?null:nm}render();break}
     case"bpday":ui.bpDay=b.dataset.k===T?null:b.dataset.k;render();{const el=$("#bp-sp");if(el)el.focus()}break;
@@ -2253,7 +2327,7 @@ document.addEventListener("click",e=>{
     case"admgrant":ui.admConfirm=null;admDo("user.admin.grant",{id},"Adminná tetted.","felhasznalok");break;
     case"admrevoke":ui.admConfirm=null;admDo("user.admin.revoke",{id},"Admin jog elvéve.","felhasznalok");break;
 
-    case"admuf":ui.admUF=b.dataset.k;render();break;
+    case"admuf":ui.admUF=b.dataset.k;if(b.dataset.go)ui.admTab="felhasznalok";render();break;
     case"admwlist":ui.admTab="felhasznalok";ui.admUF="wl:"+b.dataset.k;render();break;
     case"admdelask":ui.admDel=id;admUserSheet(id);break;
     case"admdelno":{const f=b.closest("form[data-id]");ui.admDel=null;if(f)admUserSheet(f.dataset.id);break}
@@ -2427,6 +2501,7 @@ document.addEventListener("input",e=>{
 });
 document.addEventListener("change",e=>{
   const t=e.target,m=ym(TODAY);
+  if(t.id==="qa-rep"){ui.qa.rep=t.value;const w=$("#qa-nwrap");if(w)w.hidden=t.value!=="x";return}
   if(t.id==="qa-when"){const w=$("#qa-datewrap");if(w)w.hidden=t.value!=="nap";return}
   if(t.dataset.dsize){const d=dashPrefs(),v=+t.value;if([2,3,4,6].includes(v)){d.size[t.dataset.dsize]=v;save();render()}return}
   if(t.dataset.bpday){ui.bpDay=t.value&&t.value<=T?t.value:T;render();return}

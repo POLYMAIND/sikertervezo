@@ -24,6 +24,8 @@
   --gold:#A6833F; --gold-text:#7D6129; --gold-light:#C9A86A; --notice:#EDE6D8; --sand:#E9E3D9; --sand-2:#EFEAE1;
   --line-strong:#CFC6B8; --ink-3:#8C847A; --dark:#1E1E1E; --dark-2:#2A2724; --on-dark:#EDE8E0; --on-dark-2:#B3AA9E; --line-dark:#3A3631;
   --r-card:24px; --r-block:28px; --r-pill:999px;
+  /* szövegkiemelő színek a naptárhoz és a teendőkhöz */
+  --mk1:#F6E28B; --mk2:#CFE6C2; --mk3:#C9DBF1; --mk4:#F4CAD6; --mk5:#DBCDEF; --mk6:#F7D1B2; --band:var(--notice);
 }
 [hidden]:not([hidden=until-found i]){display:none!important}
 img{max-width:100%}
@@ -1205,3 +1207,31 @@ h1,h2,h3,.nc-title{font-variant-numeric:lining-nums proportional-nums}
 .democta .nc-skip{color:var(--on-dark-2)}
 .installcard{border:1px solid var(--line)}
 .selrow td{background:var(--notice)}
+
+/* ---------- naptár: kiemelés, elmaradt, időtartam-sáv, ismétlődés ---------- */
+.hr.band{background:linear-gradient(to bottom,transparent var(--b0),var(--hc) var(--b0),var(--hc) var(--b1),transparent var(--b1));box-shadow:inset 3px 0 0 color-mix(in srgb,var(--ink) 55%,transparent)}
+.hr.band input[type=text]{background:transparent}
+.hr.bandcont input[type=text]::placeholder{color:var(--muted);font-style:italic}
+.hr.bandx{background:repeating-linear-gradient(135deg,transparent 0 6px,color-mix(in srgb,var(--ink) 7%,transparent) 6px 8px)}
+.hr.cancel input[type=text]:not(.locin){text-decoration:line-through;text-decoration-thickness:1.5px;color:var(--muted)}
+.xed .t,.mini.xed{text-decoration:line-through;text-decoration-thickness:1.5px;color:var(--muted)}
+.wappt.xed{text-decoration:line-through;opacity:.75}
+.xtag{display:inline-block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--gold-text);text-decoration:none;margin-left:6px}
+.li.hl{background:var(--hc);border-radius:10px;padding-left:10px;padding-right:10px;border-bottom-color:transparent;margin-bottom:2px}
+.day .mini[style*="background"]{border-radius:4px;padding:0 4px}
+.hlbtn{display:inline-flex;align-items:center;justify-content:center;min-width:30px}
+.hacts{flex-wrap:wrap}
+.hlpick{display:inline-flex;gap:6px;align-items:center;padding:4px 0}
+.hlrow{padding:4px 0 8px 32px}
+.hlsw{width:28px;height:28px;border-radius:50%;border:1px solid var(--line-strong);padding:0;font-size:13px;color:var(--muted);background:var(--surface)}
+.hlsw[aria-pressed="true"]{box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px var(--ink)}
+.recmark{cursor:default}
+.qarec{border:1px solid var(--line);border-radius:16px;padding:12px 16px 14px;margin:0}
+.qarec legend{font-size:13px;font-weight:500;padding:0 6px}
+@media (max-width:700px){.hlsw{width:32px;height:32px}}
+/* napi nézet: az időpont szövege kapja a helyet, a műveletek alatta egy sorban */
+.hr{grid-template-columns:64px minmax(0,1fr) minmax(0,.55fr);row-gap:0}
+.hacts{grid-column:2/-1;justify-content:flex-start;gap:6px;padding:0 0 8px}
+.hacts:empty{display:none}
+.hacts .alink{min-height:30px;display:inline-flex;align-items:center}
+td a{color:var(--ink);text-underline-offset:3px}
