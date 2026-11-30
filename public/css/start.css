@@ -110,7 +110,6 @@ main [id]{scroll-margin-top:84px}
 .status i{width:7px;height:7px;border-radius:50%;background:var(--sm-gold)}
 .h1{font-family:var(--sm-serif);font-weight:400;font-size:clamp(56px,9.6vw,150px);line-height:.94;letter-spacing:-.035em}
 .h1 .pic{display:inline-block;height:.72em;width:1.5em;object-fit:cover;border-radius:var(--sm-radius-pill);vertical-align:-.04em}
-.h1 .mono{display:inline-block;height:.55em;width:auto;vertical-align:.02em;opacity:.9}
 .hero-foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:32px;margin-top:48px;padding-top:32px;border-top:1px solid var(--sm-dark)}
 .hero-foot .lead{font-size:20px;line-height:1.55;color:var(--sm-ink-2);max-width:520px}
 .hero-cta{display:flex;flex-direction:column;gap:14px;align-items:flex-end}
@@ -125,7 +124,7 @@ main [id]{scroll-margin-top:84px}
   .hero-meta .label{font-size:10px;letter-spacing:.26em}
   .h1{font-size:clamp(40px,12.6vw,58px);line-height:.95}
   .h1 br{display:none}
-  .h1 .mono{display:none}
+
   .hero-foot{margin-top:24px;padding-top:20px;gap:24px}
   .hero-foot .lead{font-size:17px}
   .hero-cta{align-items:stretch;width:100%}
