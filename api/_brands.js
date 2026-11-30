@@ -9,7 +9,7 @@ const path = require("path");
 const L = require("./_lib");
 
 const PLANS = ["alap", "whitelabel"];
-const FONTS = ["modern", "elegans", "klasszikus"];
+const FONTS = ["oldmoney", "modern", "elegans", "klasszikus"];
 const SIDEBARS = ["dark", "accent", "light"];
 const DEFAULT = { slug: "alap", plan: "alap", upsell: true };
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;

@@ -35,18 +35,33 @@
   const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
   const readableOn = (bg, dark, light) => (contrast(bg, light) >= contrast(bg, dark) ? light : dark);
 
-  /* ---------- semleges alapértékek ---------- */
+  /* ---------- a Sikermaker alaparculata („old money”: csont, faszén, arany) ----------
+   * A tokenek forrása a design-csomag tokens.css-e; itt nem találunk ki új értéket. */
+  const SM = {
+    bg: "#F4F1EC", card: "#FBFAF7", sand: "#E9E3D9", sand2: "#EFEAE1", notice: "#EDE6D8",
+    dark: "#1E1E1E", dark2: "#2A2724", darkActive: "#2E2A26",
+    line: "#E4DED4", lineStrong: "#CFC6B8", lineDark: "#3A3631",
+    ink: "#1E1E1E", ink2: "#5F5850", ink3: "#8C847A", onDark: "#EDE8E0", onDark2: "#B3AA9E",
+    gold: "#A6833F", goldText: "#7D6129", goldLight: "#C9A86A",
+  };
   const NEUTRAL = {
-    accent: "#6D4AFF",      // a PolyOS-családhoz illő, visszafogott lila
-    highlight: "#F4CF72",   // meleg kiemelés (arany nap, érmek, kiemelt lap)
-    ink: "#1F2024",
-    paper: "#FFFFFF",
+    accent: SM.dark,        // elsődleges gomb, kijelölés: faszén
+    highlight: SM.gold,     // arany (a logóból): arany nap, érmek, haladássáv
+    ink: SM.ink,
+    paper: SM.card,
     sidebar: "dark",
-    fonts: "modern",
+    fonts: "oldmoney",
   };
 
   /* ---------- betűpárok (csak white label) ---------- */
   const FONTS = {
+    oldmoney: {
+      label: "Sikermaker (Playfair + Inter)",
+      css: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&display=swap",
+      display: '"Playfair Display",Georgia,serif', body: '"Inter",system-ui,sans-serif',
+      italic: '"Playfair Display",Georgia,serif', script: '"Playfair Display",Georgia,serif',
+      fwDisplay: 400, fwScript: 400, ss: 1, canvas: { display: "400 {s}px 'Playfair Display', Georgia, serif", script: "italic 400 {s}px 'Playfair Display', Georgia, serif", body: "500 {s}px Inter, Arial, sans-serif", italic: "italic {s}px 'Playfair Display', Georgia, serif", ss: 1 },
+    },
     modern: {
       label: "Modern (semleges)",
       css: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap",
@@ -72,7 +87,7 @@
 
   /* ---------- háttér (mindkét csomagban a felhasználó állítja) ---------- */
   const BG_COLORS = [
-    ["Kréta", "#F4F4F1"], ["Fehér", "#FFFFFF"], ["Homok", "#F4F0E7"], ["Köd", "#EEF1F5"],
+    ["Csont", "#F4F1EC"], ["Kréta", "#F4F4F1"], ["Fehér", "#FFFFFF"], ["Homok", "#F4F0E7"], ["Köd", "#EEF1F5"],
     ["Zsálya", "#EEF2EC"], ["Púder", "#F7EFEF"], ["Levendula", "#F1EEF8"],
   ];
   const BG_PATTERNS = {
@@ -81,7 +96,7 @@
     pont: { label: "Pöttyös", image: (ink) => `radial-gradient(${ink} 1px,transparent 1.2px)`, size: "22px 22px" },
     vonal: { label: "Vonalas", image: (ink) => `linear-gradient(${ink} 1px,transparent 1px)`, size: "100% 28px" },
   };
-  const DEFAULT_PREFS = { bgColor: "#F4F4F1", bgPattern: "racs" };
+  const DEFAULT_PREFS = { bgColor: SM.bg, bgPattern: "sima" };
 
   /* ---------- csomag-szabály ---------- */
   // Alap csomagnál a márka-mezők közül CSAK a semleges értékek élnek — akármit is tartalmaz a brand.
@@ -90,7 +105,8 @@
     const wl0 = b.plan === "whitelabel";
     // a mezőket akkor fogadjuk el, ha white label márka, VAGY a szerver az app (superadmin által beállított) alap-arculatát küldte
     const wl = wl0 || b.themed === true;
-    const c = (wl && b.colors) || {};
+    // a színeket, betűket és az oldalsávot csak a white label márka írhatja felül; az alap csomag arculata rögzített (tokens.css)
+    const c = (wl0 && b.colors) || {};
     return {
       plan: wl0 ? "whitelabel" : "alap",
       slug: b.slug || "alap",
@@ -98,12 +114,12 @@
       tagline: (wl && b.tagline) || "Napi tervező a vállalkozásodhoz",
       ownerName: (wl && b.ownerName) || "",
       // a Sikermaker saját logója az alap; white label márka logó nélkül a márkaszínű jelet kapja (MARK)
-      logo: (wl && b.logo) || (wl0 ? "" : LOGO),
+      logo: (wl0 && b.logo) || (wl0 ? "" : LOGO),
       features: wl0 && b.features && typeof b.features === "object" ? b.features : {},
       accent: isHex(c.accent) ? c.accent : NEUTRAL.accent,
       highlight: isHex(c.highlight) ? c.highlight : NEUTRAL.highlight,
       sidebar: ["dark", "accent", "light"].includes(c.sidebar) ? c.sidebar : NEUTRAL.sidebar,
-      fonts: wl && FONTS[b.fonts] ? b.fonts : NEUTRAL.fonts,
+      fonts: wl0 && FONTS[b.fonts] ? b.fonts : NEUTRAL.fonts,
       defaultBg: isHex(c.background) ? c.background : null,
       founder: wl && b.founder && b.founder.enabled ? { enabled: true, perk: String(b.founder.perk || "") } : { enabled: false, perk: "" },
       quotes: wl && Array.isArray(b.quotes) ? b.quotes.filter((q) => typeof q === "string" && q.trim()).slice(0, 60) : [],
@@ -120,6 +136,7 @@
     const bg = isHex(p.bgColor) ? p.bgColor : DEFAULT_PREFS.bgColor;
     const A = eb.accent, H = eb.highlight;
     const accentInk = readableOn(A, ink, white);
+    const ALAP = eb.plan !== "whitelabel";
     const t = {
       "--bg": bg,
       "--surface": white, "--paper": paper,
@@ -131,9 +148,26 @@
       "--hl-500": mix(H, "#000000", 0.25), "--hl-bright": mix(H, white, 0.25),
       "--warn": "#C2410C", "--warn-soft": "#FDE8DC",
     };
+    // az alap csomag: a design-tokenek pontosan (white label márkánál a fenti, márkából számolt értékek maradnak)
+    if (ALAP) Object.assign(t, {
+      "--surface": SM.card, "--paper": SM.card,
+      "--soft": mix(bg, SM.sand, 0.6), "--soft2": SM.lineStrong, "--line": SM.line,
+      "--ink": SM.ink, "--muted": SM.ink2,
+      "--accent": SM.dark, "--accent-ink": SM.bg, "--accent-deep": "#000000", "--accent-light": SM.ink2, "--accent-tint": SM.notice,
+      "--hl-100": SM.notice, "--hl-200": SM.sand, "--hl-300": SM.goldLight, "--hl-500": SM.gold, "--hl-bright": SM.goldLight,
+    });
+    // arany díszítő tokenek: alapban a logó aranya, white label márkánál a márka színeiből
+    Object.assign(t, ALAP ? {
+      "--gold": SM.gold, "--gold-text": SM.goldText, "--gold-light": SM.goldLight, "--notice": SM.notice, "--sand": SM.sand, "--sand-2": SM.sand2,
+      "--line-strong": SM.lineStrong, "--ink-3": SM.ink3, "--dark": SM.dark, "--dark-2": SM.dark2, "--on-dark": SM.onDark, "--on-dark-2": SM.onDark2, "--line-dark": SM.lineDark,
+    } : {
+      "--gold": t["--hl-500"], "--gold-text": mix(A, ink, 0.15), "--gold-light": t["--hl-bright"], "--notice": t["--hl-100"], "--sand": t["--soft"], "--sand-2": t["--soft"],
+      "--line-strong": t["--soft2"], "--ink-3": "#8A8C93", "--dark": ink, "--dark-2": mix(ink, white, 0.08), "--on-dark": "#F4F4F1", "--on-dark-2": "#B9BBC0", "--line-dark": mix(ink, white, 0.18),
+    });
     // az oldalsáv három változata
     if (eb.sidebar === "accent") Object.assign(t, { "--side-bg": A, "--side-ink": accentInk, "--side-hl": readableOn(A, ink, t["--hl-bright"]) === ink ? ink : t["--hl-bright"], "--side-cur-bg": white, "--side-cur-ink": A });
     else if (eb.sidebar === "light") Object.assign(t, { "--side-bg": white, "--side-ink": ink, "--side-hl": A, "--side-cur-bg": A, "--side-cur-ink": accentInk });
+    else if (ALAP) Object.assign(t, { "--side-bg": SM.dark, "--side-ink": SM.onDark2, "--side-hl": SM.goldLight, "--side-cur-bg": SM.darkActive, "--side-cur-ink": SM.bg });
     else Object.assign(t, { "--side-bg": "#1F2024", "--side-ink": white, "--side-hl": t["--hl-bright"], "--side-cur-bg": white, "--side-cur-ink": "#1F2024" });
     // a háttérminta tintája a háttérből jön, hogy minden színen finom maradjon
     const pat = BG_PATTERNS[p.bgPattern] || BG_PATTERNS.racs;
@@ -170,7 +204,7 @@
     const P = {
       accent: t["--accent"], accentDeep: t["--accent-deep"], accentLight: t["--accent-light"], accentInk: t["--accent-ink"],
       hl200: t["--hl-200"], hl300: t["--hl-300"], hl500: t["--hl-500"], hlBright: t["--hl-bright"], hl100: t["--hl-100"],
-      ink: t["--ink"], paper: t["--paper"], muted: t["--muted"], gray: "#8A8C93", grayDark: "#55575E", grayLight: "#C9CBD0",
+      ink: t["--ink"], paper: t["--paper"], muted: t["--muted"], gray: "#8C847A", grayDark: "#5F5850", grayLight: "#CFC6B8",
     };
     const hlInk = readableOn(P.hl300, P.ink, "#FFFFFF");
     const soft = P.accentLight;
@@ -181,6 +215,14 @@
       { n: "Lágy", main: soft, dark: P.accent, light: t["--accent-tint"], fg: readableOn(soft, P.ink, "#FFFFFF"), pale: readableOn(soft, P.ink, "#FFFFFF") === P.ink ? 1 : 0 },
       { n: "Sötét", main: P.ink, dark: "#0E0F12", light: P.grayDark, fg: P.paper },
       { n: "Papír", main: P.paper, dark: "#E6E6E2", light: "#FFFFFF", fg: P.accent, ivory: 1 },
+    ];
+    if (current ? current.eb.plan !== "whitelabel" : true) P.swatches = [ // alap csomag: a tokens.css színei (a sorrend = a mentett színindex)
+      { n: "Arany", main: SM.gold, dark: SM.goldText, light: SM.goldLight, fg: SM.dark },
+      { n: "Világos arany", main: SM.goldLight, dark: SM.gold, light: SM.sand, fg: SM.dark, pale: 1 },
+      { n: "Homok", main: SM.sand, dark: SM.gold, light: SM.notice, fg: SM.dark, pale: 1 },
+      { n: "Barna", main: SM.ink2, dark: SM.dark, light: SM.ink3, fg: SM.bg },
+      { n: "Faszén", main: SM.dark, dark: "#000000", light: SM.ink2, fg: SM.card },
+      { n: "Papír", main: SM.card, dark: SM.line, light: "#FFFFFF", fg: SM.dark, ivory: 1 },
     ];
     return P;
   }
@@ -196,8 +238,8 @@
   };
 
   // a semleges alap-logó (white label csomagban a márka saját logója váltja)
-  const LOGO = "/logo.svg";
+  const LOGO = "/img/sm/sm-gold.png"; // arany SM monogram a sötét oldalsávra
   const MARK = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48"><rect x="2" y="2" width="44" height="44" rx="12" fill="{A}"/><path d="M12 34h7v-7h7v-7h7v-7h3" fill="none" stroke="{P}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="36" cy="13" r="3.6" fill="{HB}"/></svg>';
 
-  ST.theme = { LOGO, MARK, apply, effectiveBrand, tokens, palette, svg, canvasFont, current: () => current, FONTS, BG_COLORS, BG_PATTERNS, DEFAULT_PREFS, NEUTRAL, util: { mix, contrast, readableOn, isHex } };
+  ST.theme = { SM, LOGO, MARK, apply, effectiveBrand, tokens, palette, svg, canvasFont, current: () => current, FONTS, BG_COLORS, BG_PATTERNS, DEFAULT_PREFS, NEUTRAL, util: { mix, contrast, readableOn, isHex } };
 })();

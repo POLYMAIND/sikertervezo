@@ -20,8 +20,14 @@ a foglalási rendszer kikerült (az a PolyOS Foglalás modulja), és kapott fió
 A csomagot **a szerver** dönti el (`api/_brands.js`): alap csomagnál a white label mezők ki sem mennek a böngészőnek,
 a `plan` mezőt pedig a márka-admin sem tudja átírni (csak a Polymaind, az adatbázisban).
 
-Bemutató módban (belépés nélkül) a Beállítások alján a két csomag között váltani lehet. Ez csak a kinézetet mutatja
-meg, a szerveren semmit nem enged. Kitalált white label minta: `?brand=minta-marka`.
+Bemutató módban (belépés nélkül) a Beállításokban az Ingyenes és a Pro csomag között lehet váltani (a white label
+váltó a 2026-os redesignnal kikerült a felületről). Ez csak a kinézetet mutatja meg, a szerveren semmit nem enged.
+Kitalált white label minta: `?brand=minta-marka`.
+
+**Arculat (2026, „old money”):** csont háttér, faszén, arany; Playfair Display + Inter. A tokenek forrása a design-csomag
+`tokens.css`-e, a kódban a `js/theme.js` (`SM`) és a `css/app.css` `:root`-ja. Az alap csomag színei, betűi és oldalsávja
+rögzítettek: az Admin → Arculat (platform-alapkinézet) színei és betűi az alap csomagra már nem hatnak, csak a white label
+márkákra a sajátjuk.
 
 ## Felépítés
 
