@@ -15,11 +15,18 @@ async function get(slug, email) {
 async function list(slug) {
   return (await L.sb(`sikertervezo_brand_members?slug=eq.${enc(slug)}&select=email,active_until,source,note,created_at,updated_at&order=active_until.desc&limit=2000`)) || [];
 }
+// Korlátlan hozzáférés: lejárat 9999-12-31 (a márka gazdája / superadmin adja kézzel, pl. örök ajándék).
+const FOREVER = Date.UTC(9999, 11, 31);
+const isUnlimited = (until) => (Date.parse(until) || 0) >= Date.UTC(9000, 0, 1);
+
 // Hozzáférés beállítása. extend=true: csak hosszabbít (a meglévő későbbi lejáratot nem rövidíti — webhook-ismétlés,
 // korábbi rendelés késve érkezése sem vesz el napokat).
+// A korlátlan (kézi) tagot a Shopify nem írja felül: különben a forrása „shopify” lenne, és egy későbbi
+// rendelés-törlés lejáratná az örök hozzáférését.
 async function set(slug, email, until, source, note, extend) {
   email = String(email).trim().toLowerCase();
   const prev = await get(slug, email);
+  if (prev && source === "shopify" && isUnlimited(prev.active_until)) return { prev, row: prev, unchanged: true };
   let u = new Date(until);
   if (extend && prev && Date.parse(prev.active_until) > u.getTime()) u = new Date(prev.active_until);
   const row = { slug, email, active_until: u.toISOString(), source, note: note ? String(note).slice(0, 200) : (prev && prev.note) || null, updated_at: new Date().toISOString() };
@@ -52,4 +59,4 @@ async function invite(slug, email) {
   return /already|exists|registered/i.test(JSON.stringify(j)) || r.status === 422 ? "exists" : "error";
 }
 
-module.exports = { DAY, okEmail, get, list, set, remove, invite, brandAppUrl, cleanAccess: B.cleanAccess };
+module.exports = { DAY, FOREVER, isUnlimited, okEmail, get, list, set, remove, invite, brandAppUrl, cleanAccess: B.cleanAccess };

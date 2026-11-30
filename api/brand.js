@@ -5,7 +5,8 @@
 //        A partner CSAK a saját márkája felhasználóit látja, és névvel CSAK azokat, akik ehhez hozzájárultak
 //        (user_metadata.brand_consent[slug]). A tervük tartalmát soha. Minden megtekintés naplózva.
 //   POST (belépve, admin) { action:"subs" }                     -> { ok, access, subs }   az előfizetők (csak előfizetős márkánál)
-//   POST (belépve, admin) { action:"sub.set", email, months }   -> kézi felvétel / hosszabbítás (1–24 hónap, mától vagy a lejárattól)
+//   POST (belépve, admin) { action:"sub.set", email, months }   -> kézi felvétel / hosszabbítás (1–24 hónap, mától vagy a lejárattól;
+//        months:"korlatlan" = korlátlan hozzáférés, 9999-12-31-ig)
 //   POST (belépve, admin) { action:"sub.del", email }           -> eltávolítás
 // Admin = sor a `sikertervezo_brand_admins` táblában (slug, user_id) — ezt a Polymaind állítja be.
 // Támogatói hozzáférés: a superadmin (Polymaind) bármelyik márkát beállíthatja a partner helyett; minden ilyen
@@ -50,12 +51,16 @@ module.exports = async function handler(req, res) {
         const email = String(b.email || "").trim().toLowerCase();
         if (!M.okEmail(email)) return L.send(res, 400, { error: "bad_email" });
         if (b.action === "sub.del") { await M.remove(slug, email); await log(user, "brand.sub.del", slug, { email, support: a.support }); return L.send(res, 200, { ok: true }); }
-        const months = Math.round(+b.months);
-        if (!(months >= 1 && months <= 24)) return L.send(res, 400, { error: "bad_value" });
+        const forever = b.months === "korlatlan";
+        const months = forever ? "korlatlan" : Math.round(+b.months);
+        if (!forever && !(months >= 1 && months <= 24)) return L.send(res, 400, { error: "bad_value" });
         const prev = await M.get(slug, email);
-        const from = Math.max(Date.now(), prev ? Date.parse(prev.active_until) || 0 : 0);
-        const until = new Date(from); until.setMonth(until.getMonth() + months);
-        await M.set(slug, email, until.getTime(), "kezi", `Kézzel (${user.email})`, false);
+        // korlátlan tagot nem „hosszabbítunk” tovább (a dátum túlcsordulna) — változatlan marad
+        if (!forever && prev && M.isUnlimited(prev.active_until)) return L.send(res, 200, { ok: true, until: prev.active_until, unlimited: true });
+        let until;
+        if (forever) until = new Date(M.FOREVER);
+        else { const from = Math.max(Date.now(), prev ? Date.parse(prev.active_until) || 0 : 0); until = new Date(from); until.setMonth(until.getMonth() + months); }
+        await M.set(slug, email, until.getTime(), "kezi", `${forever ? "Korlátlan, kézzel" : "Kézzel"} (${user.email})`, false);
         const inv = prev ? "existing_member" : await M.invite(slug, email);
         await log(user, "brand.sub.set", slug, { email, months, invite: inv, support: a.support });
         return L.send(res, 200, { ok: true, until: until.toISOString(), invite: inv });
