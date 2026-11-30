@@ -23,6 +23,11 @@
   let installEvt = null;
   const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
   const isSamsung = () => /SamsungBrowser/i.test(navigator.userAgent);
+  const UA = navigator.userAgent;
+  const isDesktop = () => !/android|iphone|ipad|ipod|mobile/i.test(UA) && !(navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isFirefox = () => /firefox\//i.test(UA);
+  const isChromium = () => /chrome\/|edg\//i.test(UA);
+  const isMacSafari = () => /macintosh/i.test(UA) && /safari\//i.test(UA) && !isChromium() && !isFirefox();
   const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; if (app) app.render(); });
   window.addEventListener("appinstalled", () => { installEvt = null; if (app) app.render(); });
@@ -31,7 +36,8 @@
     // Androidon / asztali Chrome-ban a böngésző saját telepítő ablaka; iPhone-on csak útmutatót tudunk adni
     // Samsung Internet: telepíthető leíróból a böngésző saját (régi Android-célú) csomagot gyárt, amit a Play Protect letilt.
     // Ott a leíró böngészős (api/manifest.js) → parancsikon kerül a kezdőképernyőre; útmutatót adunk, Chrome opcionális
-    mode: () => (NATIVE || isStandalone() ? "" : isSamsung() ? "samsung" : installEvt ? "prompt" : isIOS() ? "ios" : ""),
+    // asztali gépen is: Chrome/Edge saját telepítője, Safari (Mac) „Hozzáadás a Dockhoz”, Firefox és más: parancsikon / útmutató
+    mode: () => (NATIVE || isStandalone() ? "" : isSamsung() ? "samsung" : installEvt ? "prompt" : isIOS() ? "ios" : isDesktop() ? (isMacSafari() ? "macsafari" : isFirefox() ? "firefox" : isChromium() ? "chromium" : "desktop") : ""),
     chromeUrl: () => "intent://" + location.host + location.pathname + location.search + "#Intent;scheme=https;package=com.android.chrome;end",
     prompt: async () => { if (!installEvt) return false; installEvt.prompt(); const r = await installEvt.userChoice.catch(() => null); installEvt = null; return !!(r && r.outcome === "accepted"); },
   };
@@ -56,10 +62,10 @@
     $("#brandrow").innerHTML = `${logo}<div class="brand">${esc(eb.productName)}<small>${esc(eb.tagline)}</small></div>`;
     document.title = eb.productName;
     // a böngészőfül ikonja a márka színeit követi (logó nélkül a jel a kiemelőszínnel), szerkesztés közben is élőben
-    const fi = document.querySelector('link[rel="icon"]'); if (fi) { fi.setAttribute("type", !eb.logo || /\.svg$|^data:image\/svg/.test(eb.logo) ? "image/svg+xml" : ""); fi.setAttribute("href", eb.logo || "data:image/svg+xml;charset=utf-8," + encodeURIComponent(TH.svg(TH.MARK))); }
+    const fi = document.querySelector('link[rel="icon"]'); if (fi) { fi.setAttribute("type", eb.plan !== "whitelabel" || !eb.logo || /\.svg$|^data:image\/svg/.test(eb.logo) ? "image/svg+xml" : ""); fi.setAttribute("href", eb.plan !== "whitelabel" ? "/favicon.svg" : eb.logo || "data:image/svg+xml;charset=utf-8," + encodeURIComponent(TH.svg(TH.MARK))); }
     const at = document.querySelector('meta[name="apple-mobile-web-app-title"]'); if (at) at.setAttribute("content", eb.productName);
     const mf = $("#manifest"); if (mf) mf.setAttribute("href", "/api/manifest" + location.search);
-    const ai = $("#appleicon"); if (ai) ai.setAttribute("href", eb.logo && eb.logo !== TH.LOGO ? "/api/icon?size=180" + (location.search ? "&" + location.search.slice(1) : "") : "/icons/apple-touch-icon.png");
+    const ai = $("#appleicon"); if (ai) ai.setAttribute("href", eb.logo && eb.logo !== TH.LOGO ? "/api/icon?size=180" + (location.search ? "&" + location.search.slice(1) : "") : "/icons/apple-touch-icon.png?v=2");
   }
   function setFoot(t) { const f = $("#foot"); if (f) f.innerHTML = t; }
 
@@ -89,42 +95,84 @@
     const eb = TH.effectiveBrand(brandRaw), legal = config.legal || {};
     const link = (u, t) => (u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>` : t);
     const open = !!(config.signup && config.signup.open);
-    const tabs = `<div class="tabs" role="tablist">${[["belepes", "Belépés"], ["regisztracio", open ? "Regisztráció" : "Várólista"]].map(([k, l]) => `<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${l}</button>`).join("")}</div>`;
-    let body;
-    if (tab === "regisztracio" && !open) body = wlDone ? `<div class="stack" style="gap:12px"><p style="margin:0"><b>Feliratkoztál, köszönjük!</b> Amint megnyitjuk a ${esc(eb.productName)}-t, elsőként szólunk.</p>
-        <p class="sub" style="margin:0">Addig itt az ajándékod, a Káoszmanager nyomtatható csomag. A linket e-mailben is elküldtük.</p>
-        <a class="btn" href="${esc(wlDone)}" data-dl>Letöltöm a Káoszmanagert</a></div>`
-      : `<form class="stack" data-auth="waitlist" style="gap:12px"><p class="sub" style="margin:0"><b>${launchLine() || "Hamarosan nyitunk!"}</b> Iratkozz fel, és elsőként szólunk. Ajándékba most letöltheted a <b>Káoszmanagert</b>, a nyomtatható tervező- és matricacsomagunkat.</p>
-        <label class="f">E-mail-cím<input type="email" name="email" autocomplete="email" required></label>
+    const wlBrand = eb.plan === "whitelabel";
+    // Pro választás a regisztrációnál: a meglévő „Pro-szándék” útvonalat használja (megerősítés után egyenesen a fizetésre visz)
+    const planPick = open && !wlBrand && !NOBUY;
+    const proPicked = planPick && !!ls.get(PRO_INTENT);
+    const chk = (name, html, req) => `<label class="acheck"><input type="checkbox" name="${name}"${req ? " required" : ""}><span>${html}</span></label>`;
+    const fld = (label, input, extra) => `<label class="f">${extra ? `<span class="frow"><span>${label}</span>${extra}</span>` : `<span>${label}</span>`}${input}</label>`;
+    let body, eyebrow = "", title, lead = "";
+    if (tab === "regisztracio" && !open) {
+      if (wlDone) {
+        eyebrow = "Feliratkoztál a várólistára"; title = `Köszönjük. <em>A Káoszmanager úton van.</em>`;
+        lead = "A linket e-mailben is elküldtük. Ha nem látod, nézd meg a Promóciók mappát is.";
+        body = `<ol class="numlist"><li><span>01</span>Nyomtasd ki, és tedd az íróasztalodra</li><li><span>02</span>Szólunk, amint megnyílik az app</li><li><span>03</span>Addig a demóban körülnézhetsz</li></ol>
+        <div class="row" style="gap:10px"><a class="btn lg" href="${esc(wlDone)}" data-dl>Letöltöm a Káoszmanagert</a>${membersOnly() ? "" : `<button type="button" class="btn lg ghost" data-auth-act="demo">Demó megnyitása</button>`}</div>`;
+      } else {
+        eyebrow = "Várólista"; title = `Hamarosan <em>nyitunk.</em>`;
+        lead = `<b>${launchLine() || "Hamarosan nyitunk!"}</b> Iratkozz fel, és elsőként szólunk. Ajándékba most letöltheted a <b>Káoszmanagert</b>, a nyomtatható tervező- és matricacsomagunkat.`;
+        body = `<form class="stack aform" data-auth="waitlist">
+        ${fld("E-mail-cím", `<input type="email" name="email" autocomplete="email" placeholder="nev@vallalkozas.hu" required>`)}
         <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
-        <label class="row" style="gap:8px;font-size:12.5px;flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" name="consent" required style="margin-top:3px"><span>Feliratkozom a várólistára: az e-mail-címemet a Polymaind csak az indulásról szóló értesítéshez és az ajándék elküldéséhez használja. Bármikor kérhetem a törlését.${legal.privacy ? " " + link(legal.privacy, "Adatkezelési tájékoztató") : ""}</span></label>
-        <button class="btn">Feliratkozom és letöltöm</button></form>`;
-    else if (tab === "regisztracio") body = `<form class="stack" data-auth="signup" style="gap:12px">
-        <label class="f">Neved<input type="text" name="name" autocomplete="name" required maxlength="60"></label>
-        <label class="f">E-mail-cím<input type="email" name="email" autocomplete="email" required></label>
-        <label class="f">Jelszó (legalább 8 karakter)<input type="password" name="password" autocomplete="new-password" minlength="8" required style="width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 11px"></label>
-        ${eb.plan === "whitelabel" ? `<label class="row" style="gap:8px;font-size:12.5px;flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" name="brandok" required style="margin-top:3px"><span>Tudomásul veszem, hogy a tervező gazdája (${esc(eb.ownerName || eb.productName)}) látja a nevemet, e-mail-címemet, a regisztrációm és az utolsó aktivitásom dátumát. A tervem tartalmát nem látja.</span></label>` : ""}
-        <label class="row" style="gap:8px;font-size:12.5px;flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" name="terms" required style="margin-top:3px"><span>Elfogadom az ${link(legal.terms, "Általános Szerződési Feltételeket")} és az ${link(legal.privacy, "Adatkezelési tájékoztatót")}.</span></label>
-        <button class="btn">Fiók létrehozása</button></form>`;
-    else if (tab === "elfelejtett") body = `<form class="stack" data-auth="reset" style="gap:12px"><p class="sub">Megadod az e-mail-címed, és küldünk egy linket, amivel új jelszót állíthatsz be.</p>
-        <label class="f">E-mail-cím<input type="email" name="email" autocomplete="email" required></label><button class="btn">Link küldése</button>
-        <button type="button" class="chip" data-tab="belepes" style="align-self:flex-start">Vissza a belépéshez</button></form>`;
-    else if (tab === "ujjelszo") body = `<form class="stack" data-auth="newpw" style="gap:12px"><p class="sub">Add meg az új jelszavad.</p>
-        <label class="f">Új jelszó (legalább 8 karakter)<input type="password" name="password" autocomplete="new-password" minlength="8" required style="width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 11px"></label><button class="btn">Jelszó mentése</button></form>`;
-    else body = `<form class="stack" data-auth="login" style="gap:12px">
-        <label class="f">E-mail-cím<input type="email" name="email" autocomplete="email" required></label>
-        <label class="f">Jelszó<input type="password" name="password" autocomplete="current-password" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 11px"></label>
-        <button class="btn">Belépés</button>
-        <div class="row between"><button type="button" class="chip" data-auth-act="magic">Belépő link e-mailben, jelszó nélkül</button><button type="button" class="chip" data-tab="elfelejtett">Elfelejtettem a jelszót</button></div></form>`;
-    $("#boot").innerHTML = `<div class="sheet" style="width:min(440px,100%)">
-      ${eb.logo ? `<img class="logo-lg" src="${esc(eb.logo)}" alt="">` : `<span class="logo-lg">${TH.svg(TH.MARK)}</span>`}
-      <div><h1 style="font-size:30px">${esc(eb.productName)}</h1><p class="sub">${esc(eb.tagline)}</p></div>
-      ${tab === "ujjelszo" || tab === "elfelejtett" || hideLogin ? "" : tabs}
-      ${msg ? `<div class="status" role="status">${esc(msg)}</div>` : ""}
-      ${body}
-      ${tab === "ujjelszo" || membersOnly() ? (membersOnly() && eb.access.shopUrl && tab !== "ujjelszo" && !NOBUY ? `<div class="sep">még nincs előfizetésed?</div><a class="btn ghost" href="${esc(eb.access.shopUrl)}" target="_blank" rel="noopener">Előfizetek</a>` : "") : `<div class="sep">vagy</div><button type="button" class="btn ghost" data-auth-act="demo">Kipróbálom belépés nélkül</button>`}
-    
-      <p class="credit">A fejlesztést a <a href="https://polymaind.hu" target="_blank" rel="noopener">Polymaind Kft.</a> végezte.</p>
+        ${chk("consent", `Feliratkozom a várólistára: az e-mail-címemet a Polymaind csak az indulásról szóló értesítéshez és az ajándék elküldéséhez használja. Bármikor kérhetem a törlését.${legal.privacy ? " " + link(legal.privacy, "Adatkezelési tájékoztató") : ""}`, true)}
+        <button class="btn lg">Feliratkozom és letöltöm</button></form>`;
+      }
+    } else if (tab === "regisztracio") {
+      eyebrow = "Fiók"; title = `Kezdjük <em>az elején.</em>`; lead = "Egy perc, bankkártya nélkül.";
+      body = `<form class="stack aform" data-auth="signup">
+        ${fld("Név", `<input type="text" name="name" autocomplete="name" placeholder="Kovács Anna" required maxlength="60">`)}
+        ${fld("E-mail-cím", `<input type="email" name="email" autocomplete="email" placeholder="nev@vallalkozas.hu" required>`)}
+        ${fld("Jelszó", `<input type="password" name="password" autocomplete="new-password" placeholder="Legalább 8 karakter" minlength="8" required>`)}
+        ${planPick ? `<fieldset class="planpick"><legend>Csomag</legend>
+          <label class="plopt"><input type="radio" name="plan" value="ingyenes"${proPicked ? "" : " checked"}><span class="grow"><b>Ingyenes</b><small>Örökre, kártya nélkül</small></span><span class="plp">0 Ft</span></label>
+          <label class="plopt"><input type="radio" name="plan" value="pro"${proPicked ? " checked" : ""}><span class="grow"><b>Pro</b><small>Ügyfelek, tartalom, naptárszinkron</small></span><span class="plp">1 990 Ft / hó</span></label></fieldset>` : ""}
+        ${wlBrand ? chk("brandok", `Tudomásul veszem, hogy a tervező gazdája (${esc(eb.ownerName || eb.productName)}) látja a nevemet, e-mail-címemet, a regisztrációm és az utolsó aktivitásom dátumát. A tervem tartalmát nem látja.`, true) : ""}
+        ${chk("terms", `Elfogadom az ${link(legal.terms, "Általános Szerződési Feltételeket")} és az ${link(legal.privacy, "Adatkezelési tájékoztatót")}.`, true)}
+        ${wlBrand ? "" : chk("newsletter", "Kérek hírlevelet (nem kötelező): tervezési tippek, újdonságok és ajánlatok a Sikermakertől és a Polymaindtól. Bármikor leiratkozhatok a Beállításokban vagy a levelek alján.")}
+        <button class="btn lg" data-signup-btn>${proPicked ? "Tovább a fizetéshez" : "Fiók létrehozása"}</button></form>`;
+    } else if (tab === "elfelejtett") {
+      eyebrow = "Elfelejtett jelszó"; title = `Új <em>jelszó.</em>`; lead = "Megadod az e-mail-címed, és küldünk egy linket, amivel új jelszót állíthatsz be.";
+      body = `<form class="stack aform" data-auth="reset">${fld("E-mail-cím", `<input type="email" name="email" autocomplete="email" placeholder="nev@vallalkozas.hu" required>`)}<button class="btn lg">Link küldése</button>
+        <button type="button" class="alink2" data-tab="belepes">Vissza a belépéshez</button></form>`;
+    } else if (tab === "ujjelszo") {
+      eyebrow = "Új jelszó"; title = `Még egy <em>lépés.</em>`; lead = "Add meg az új jelszavad.";
+      body = `<form class="stack aform" data-auth="newpw">${fld("Új jelszó", `<input type="password" name="password" autocomplete="new-password" placeholder="Legalább 8 karakter" minlength="8" required>`)}<button class="btn lg">Jelszó mentése</button></form>`;
+    } else {
+      title = `Jó újra <em>látni.</em>`;
+      body = `<form class="stack aform" data-auth="login">
+        ${fld("E-mail-cím", `<input type="email" name="email" autocomplete="email" placeholder="nev@vallalkozas.hu" required>`)}
+        ${fld("Jelszó", `<input type="password" name="password" autocomplete="current-password">`, `<button type="button" class="alink2" data-tab="elfelejtett">Elfelejtetted?</button>`)}
+        <button class="btn lg">Belépés</button>
+        <button type="button" class="alink2" data-auth-act="magic" style="align-self:center">Belépő link e-mailben, jelszó nélkül</button></form>`;
+    }
+    // jobb felső sarok: váltás belépés és regisztráció között (zárt regisztrációnál a belépés rejtve)
+    const swap = tab === "ujjelszo" || tab === "elfelejtett" ? "" : tab === "belepes"
+      ? `Még nincs fiókod? <button type="button" class="alink2 strong" data-tab="regisztracio">${open ? "Regisztráció" : "Várólista"}</button>`
+      : hideLogin ? "" : `Van már fiókod? <button type="button" class="alink2 strong" data-tab="belepes">Belépés</button>`;
+    const demoLine = tab === "ujjelszo" || membersOnly() || (tab === "regisztracio" && !open && wlDone) ? "" : `<p class="ademo">vagy nézz körül a <button type="button" class="alink2 strong" data-auth-act="demo">demóban</button>, regisztráció nélkül</p>`;
+    const shopLine = membersOnly() && eb.access.shopUrl && tab !== "ujjelszo" && !NOBUY ? `<div class="sep">még nincs előfizetésed?</div><a class="btn lg ghost" href="${esc(eb.access.shopUrl)}" target="_blank" rel="noopener">Előfizetek</a>` : "";
+    const mark = wlBrand ? (eb.logo ? `<img class="alogo-img" src="${esc(eb.logo)}" alt="">` : `<span class="alogo-img">${TH.svg(TH.MARK)}</span>`) : `<img class="alogo-img" src="/img/sm/sm-ink.png" alt="" width="32" height="23">`;
+    const year = new Date().getFullYear();
+    const legalLinks = [legal.terms ? `<a href="${esc(legal.terms)}" target="_blank" rel="noopener">ÁSZF</a>` : "", legal.privacy ? `<a href="${esc(legal.privacy)}" target="_blank" rel="noopener">Adatkezelés</a>` : ""].join("");
+    const isReg = tab === "regisztracio";
+    // képes oldalpanel: belépésnél fotó idézettel, regisztrációnál sötét panel a három ígérettel
+    const aside = wlBrand ? "" : isReg && open
+      ? `<aside class="aaside dark" aria-hidden="true"><img class="abig" src="/img/sm/logo-gold.png" alt="" width="110" height="96"><div class="aquote"><p class="aq">Reggel kinyitod, <em>és tudod, mi a dolgod.</em></p><ol class="numlist ondark"><li><span>01</span>A mai legfontosabb lépéseid</li><li><span>02</span>Naptár, célok és szokások egy képernyőn</li><li><span>03</span>Heti áttekintés, ami tényleg előrevisz</li></ol></div><p class="afine">Az adataidat az EU-ban, titkosítva tároljuk. Nem adjuk el, nem hirdetünk belőlük.</p></aside>`
+      : `<aside class="aaside photo${isReg ? " desk" : ""}" aria-hidden="true"><div class="aph-top"><span class="eyebrow">Emlékeztető</span><img src="/img/sm/sm-gold.png" alt="" width="34" height="25"></div><p class="aq">${isReg ? `Ha a kifogásaid fizetnének, <em>már milliomos lennél.</em>` : `A siker gyakran unalmas: <em>ugyanazokat a jó dolgokat csinálod, nap mint nap.</em>`}</p></aside>`;
+    $("#boot").innerHTML = `<div class="auth${aside ? "" : " noside"}${isReg && open && !wlBrand ? " rev" : ""}${isReg && !open && wlDone ? " done" : ""}">
+      ${aside}
+      <div class="amain">
+        <div class="atop"><a class="alogo" href="${wlBrand ? "/app" : "/"}">${mark}<span>${esc(wlBrand ? eb.productName : "SIKERMAKER")}</span></a><span class="aswap">${swap}</span></div>
+        <div class="abody">
+          ${eyebrow ? `<span class="eyebrow">${esc(eyebrow)}</span>` : ""}
+          <h1 class="atitle">${title}</h1>
+          ${lead ? `<p class="sub">${lead}</p>` : ""}
+          ${msg ? `<div class="status" role="status">${esc(msg)}</div>` : ""}
+          ${body}
+          ${shopLine}${demoLine}
+        </div>
+        <div class="afoot"><span>© ${year} POLYMAIND Kft.</span><span class="row" style="gap:20px">${legalLinks}</span></div>
+      </div>
     </div>`;
     $("#boot").hidden = false; $("#appshell").hidden = true;
     // a vásárlási levélből: ?email= → az e-mail-mező előre kitöltve
@@ -162,13 +210,17 @@
       try { await store.signIn(em); authScreen("belepes", "Elküldtük a belépő linket. Nyisd meg az e-mailt, és kattints a gombra."); } catch (err) { authScreen("belepes", errText(err)); }
     }
   });
+  document.addEventListener("change", (e) => {
+    const r = e.target.closest('#boot input[name="plan"]'); if (!r) return;
+    const b = $("#boot [data-signup-btn]"); if (b) b.textContent = r.value === "pro" ? "Tovább a fizetéshez" : "Fiók létrehozása";
+  });
   document.addEventListener("submit", async (e) => {
     const f = e.target.closest("[data-auth]"); if (!f) return;
     e.preventDefault();
     const v = Object.fromEntries(new FormData(f).entries()), btn = f.querySelector(".btn"); if (btn) btn.disabled = true;
     try {
       if (f.dataset.auth === "waitlist") {
-        const r = await ST.api("/api/waitlist", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: (v.email || "").trim(), consent: !!v.consent, website: v.website || "", source: "app", brand: brandRaw.slug || "alap" }) });
+        const r = await ST.api("/api/waitlist" + location.search, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: (v.email || "").trim(), consent: !!v.consent, website: v.website || "", source: "app" }) });
         const j = await r.json().catch(() => ({}));
         if (!r.ok || !j.ok) throw new Error(j.error === "bad_email" ? "wl_email" : j.error === "rate_limited" ? "rate" : "wl_fail");
         if (!j.already && window.smTrack) window.smTrack("generate_lead", { method: "varolista", source: "app" });
@@ -179,9 +231,13 @@
         await store.signInPassword(v.email.trim(), v.password); await launch(store.userInfo());
       } else if (f.dataset.auth === "signup") {
         const eb = TH.effectiveBrand(brandRaw);
+        // a Pro választása ugyanaz, mint a landing Pro gombja: a belépés után a fizetési oldalra visz
+        if (v.plan === "pro") ls.set(PRO_INTENT, String(Date.now())); else if (v.plan === "ingyenes") ls.del(PRO_INTENT);
         // signup_brand: melyik márkánál regisztrált — ha a megerősítő link mégis az alap oldalra vinné, innen tudjuk visszaterelni
         const extra = eb.plan === "whitelabel" ? Object.assign({ signup_brand: eb.slug }, v.brandok ? { brand_consent: { [eb.slug]: { ok: true, at: new Date().toISOString() } } } : {}) : null;
-        const r = await store.signUp(v.email.trim(), v.password, v.name.trim(), extra);
+        // hírlevél: csak ha bejelölte (önkéntes, külön hozzájárulás; white label márkánál nem kérdezzük)
+        const nl = eb.plan !== "whitelabel" && v.newsletter ? { newsletter: { ok: true, at: new Date().toISOString() } } : null;
+        const r = await store.signUp(v.email.trim(), v.password, v.name.trim(), extra || nl ? Object.assign({}, extra, nl) : null);
         if (window.smTrack) window.smTrack("sign_up", { method: "email", brand: eb.slug });
         if (r.needsConfirm) authScreen("belepes", ls.get(PRO_INTENT) ? "Majdnem kész: küldtünk egy megerősítő e-mailt. A linkre kattintva beléptetünk, és egyből a Pro előfizetés fizetési oldalára viszünk." : "Majdnem kész: küldtünk egy megerősítő e-mailt. A linkre kattintva be is léptetünk."); else await launch(store.userInfo());
       } else if (f.dataset.auth === "reset") {
@@ -247,6 +303,9 @@
       emailReady: !!(config.email && config.email.enabled),
       brandConsent: () => store.brandConsent(TH.effectiveBrand(brandRaw).slug),
       setBrandConsent: (ok) => store.setBrandConsent(TH.effectiveBrand(brandRaw).slug, ok),
+      newsletter: () => store.newsletter(),
+      // a változást rögtön jelezzük a szervernek is (/api/me → PolyOS CRM); ha az nem sikerül, a napi szinkron pótolja
+      setNewsletter: async (ok) => { await store.setNewsletter(ok); api("/api/me" + (location.search ? location.search + "&" : "?") + "nl=1").catch(() => {}); },
       brandMembers: async () => api("/api/brand" + location.search, { method: "POST", body: JSON.stringify({ action: "members" }) }),
       brandCall: async (body) => api("/api/brand" + location.search, { method: "POST", body: JSON.stringify(body) }),
       email: async (payload) => api("/api/email" + location.search, { method: "POST", body: JSON.stringify(payload) }),
@@ -286,8 +345,8 @@
     $("#boot").hidden = true; $("#appshell").hidden = false;
     // kilépés a bemutatóból / kijelentkezés: mindig látható helyen (az app kattintás-kezelője fogja meg a data-act-et)
     setFoot(demo
-      ? `<div class="stack" style="gap:8px">Bemutató mód: amit beírsz, csak ebben a böngészőben marad meg.${store.cloudAvailable() ? `<button class="btn small footbtn" data-act="signup">${config.signup && config.signup.open ? "Regisztrálok" : "Feliratkozom a várólistára"}</button>` : ""}</div>`
-      : `<div class="stack" style="gap:6px"><span class="syncdot" id="sync">Mentve</span><span class="footmail">${esc((user && user.email) || "")}</span><button class="btn small footbtn ghostside" data-act="logout">Kijelentkezés</button></div>`);
+      ? `<div class="stack" style="gap:8px">Bemutató mód: amit beírsz, csak ${NATIVE ? (ST.native.mac ? "ezen a gépen" : "ezen a telefonon") : "ebben a böngészőben"} marad meg.${store.cloudAvailable() ? `<button class="btn small footbtn" data-act="signup">${config.signup && config.signup.open ? "Regisztrálok" : "Feliratkozom a várólistára"}</button>` : ""}</div>`
+      : (() => { const nm = (user && (user.name || (user.email || "").split("@")[0])) || ""; return `<div class="stack" style="gap:14px"><div class="ufoot"><span class="uav" aria-hidden="true">${esc((nm.trim()[0] || "S").toUpperCase())}</span><span class="uname"><b>${esc(nm)}</b><small>${userPlan === "pro" ? "Pro" : "Ingyenes"}</small></span></div><span class="footmail">${esc((user && user.email) || "")}</span><div class="row between" style="gap:8px"><span class="syncdot" id="sync">Mentve</span><button class="btn small footbtn ghostside" data-act="logout">Kijelentkezés</button></div></div>`; })());
     app = ST.start(ctx);
   }
 

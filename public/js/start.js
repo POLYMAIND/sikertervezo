@@ -1,21 +1,29 @@
-// Sikermaker landing: mobil menü, görgetésre beúszás, „élő" minta-felület a heróban.
-// Könyvtár nélkül (CSP: csak saját script). Csökkentett mozgás beállításnál minden animáció kimarad.
+// Sikermaker landing: mobil menü, regisztráció nyitva/várólista, várólista-űrlap + köszönjük-állapot,
+// funkció-választó, görgetésre beúszás, „élő" mai-nap kártya. Könyvtár nélkül (CSP: csak saját script).
+// Csökkentett mozgás beállításnál minden animáció kimarad.
 (function () {
   var d = document, root = d.documentElement;
   root.classList.remove("nojs"); root.classList.add("js");
   var calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var $ = function (s, c) { return (c || d).querySelector(s); }, $$ = function (s, c) { return [].slice.call((c || d).querySelectorAll(s)); };
+  var CHECK = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
   // évszám + mobil menü
   var y = $("#yr"); if (y) y.textContent = new Date().getFullYear();
   var b = $("#burger"), l = $("#links");
+  function closeMenu() { if (!l || !b) return; l.classList.remove("open"); b.setAttribute("aria-expanded", "false"); }
   if (b && l) {
     b.addEventListener("click", function () { var o = l.classList.toggle("open"); b.setAttribute("aria-expanded", o); });
-    l.addEventListener("click", function (e) { if (e.target.tagName === "A") { l.classList.remove("open"); b.setAttribute("aria-expanded", "false"); } });
+    l.addEventListener("click", function (e) { if (e.target.closest("a")) closeMenu(); });
+    d.addEventListener("keydown", function (e) { if (e.key === "Escape" && l.classList.contains("open")) { closeMenu(); b.focus(); } });
   }
-  // fejléc árnyék görgetéskor
+  // fejléc vonal görgetéskor
   var top = $("#top"), onScroll = function () { if (top) top.classList.toggle("scrolled", scrollY > 8); };
   addEventListener("scroll", onScroll, { passive: true }); onScroll();
+
+  // a mai dátum a minta-kártyán
+  var td = $("#today-date");
+  if (td) try { var now = new Date(); td.textContent = new Intl.DateTimeFormat("hu-HU", { weekday: "long" }).format(now) + " · " + new Intl.DateTimeFormat("hu-HU", { month: "short", day: "numeric" }).format(now); } catch (e) {}
 
   /* ---- regisztráció nyitva? (különben várólista) — a szerver mondja meg; hiba esetén marad a várólista ---- */
   var launchTxt = "";
@@ -43,7 +51,7 @@
       var v = { d: Math.floor(s / 86400), h: Math.floor(s / 3600) % 24, m: Math.floor(s / 60) % 60, s: s % 60 };
       $$("[data-cd]").forEach(function (el) {
         var k = el.getAttribute("data-cd"), txt = k === "d" ? String(v.d) : String(v[k]).padStart(2, "0");
-        if (el.textContent !== txt) { el.textContent = txt; if (last[k] !== undefined) { el.classList.remove("tick"); void el.offsetWidth; el.classList.add("tick"); } }
+        if (el.textContent !== txt) { el.textContent = txt; if (last[k] !== undefined && !calm) { el.classList.remove("tick"); void el.offsetWidth; el.classList.add("tick"); } }
       });
       last = v;
       if (left <= 0) { clearInterval(iv); setTimeout(function () { loadConfig().then(function (c) { if (c && c.signup && c.signup.open) openUp(); }); }, 2500); }
@@ -62,23 +70,57 @@
   /* ---- várólista-űrlapok ---- */
   function escH(t) { return String(t).replace(/[&<>"']/g, function (ch) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]; }); }
   var ERR = { bad_email: "Ez nem tűnik érvényes e-mail-címnek.", rate_limited: "Túl sok próbálkozás. Próbáld újra egy óra múlva." };
+
+  // köszönjük-állapot: a nagy várólista-blokk (varolista-koszonjuk terv) és a hero kompakt változata
+  function thanks(already, download) {
+    var when = launchTxt ? "Nyitás: " + escH(launchTxt) + ". " : "Hamarosan nyitunk. ";
+    var dl = download ? '<a class="btn gold lg" data-dl href="' + escH(download) + '">Letöltöm a Káoszmanagert</a>' : "";
+    var head = already ? "Köszönjük. <em>Már a listán vagy.</em>" : "Köszönjük. <em>A Káoszmanager úton van.</em>";
+    var txt = already
+      ? when + "Elsőként szólunk, addig itt az ajándékod."
+      : when + "Elsőként szólunk, addig itt az ajándékod. E-mailben is elküldtük; ha nem látod, nézd meg a Promóciók mappát is.";
+    // nagy blokk
+    var body = $("#wl-body");
+    if (body && !body.getAttribute("data-done")) {
+      body.setAttribute("data-done", "1");
+      body.innerHTML =
+        '<div class="wlok">' +
+        '<span class="label">Feliratkoztál a várólistára</span>' +
+        '<h2 tabindex="-1">' + head + "</h2>" +
+        "<p>" + txt + "</p>" +
+        '<ol class="wl-list"><li><span>01</span>Nyomtasd ki, és tedd az íróasztalodra</li><li><span>02</span>Szólunk, amint megnyílik az app</li><li><span>03</span>Addig a bemutatóban körülnézhetsz</li></ol>' +
+        '<div class="ctas">' + dl + '<a class="btn ' + (dl ? "ghost-dark" : "gold") + ' lg" href="/app?bemutato">Bemutató megnyitása</a></div>' +
+        "</div>";
+      var img = $("#wl-img");
+      if (img) { img.src = "/img/sm/desk.webp"; img.alt = "Bőrkötéses határidőnapló és kávé egy diófa íróasztalon"; img.width = 1400; img.height = 933; if (img.parentNode) img.parentNode.classList.add("thanks"); }
+    }
+    // hero kompakt
+    var hf = $(".wlform[data-src=hero]");
+    if (hf) {
+      var box = d.createElement("div"); box.className = "wlok compact";
+      box.innerHTML = '<h3 tabindex="-1">' + head + "</h3><p>" + txt + "</p>" +
+        '<div class="ctas">' + (download ? '<a class="btn lg" data-dl href="' + escH(download) + '">Letöltöm a Káoszmanagert</a>' : '<a class="btn lg" href="/app?bemutato">Bemutató megnyitása</a>') + "</div>";
+      hf.parentNode.replaceChild(box, hf);
+    }
+  }
+
   $$(".wlform").forEach(function (f) {
     f.addEventListener("submit", function (e) {
       e.preventDefault();
       var msg = $(".wlmsg", f), btn = $("button", f), em = f.elements.email.value.trim();
       msg.className = "wlmsg"; msg.textContent = "";
       if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(em)) { msg.className = "wlmsg err"; msg.textContent = ERR.bad_email; f.elements.email.focus(); return; }
-      if (!f.elements.consent.checked) { msg.className = "wlmsg err"; msg.textContent = "Pipáld be a hozzájárulást, és már küldjük is."; return; }
+      if (!f.elements.consent.checked) { msg.className = "wlmsg err"; msg.textContent = "Pipáld be a hozzájárulást, és már küldjük is."; f.elements.consent.focus(); return; }
       var orig = btn.innerHTML; btn.disabled = true; btn.textContent = "Küldés…";
-      fetch("/api/waitlist", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: em, consent: true, website: f.elements.website.value, source: "landing-" + (f.getAttribute("data-src") || "") }) })
+      var src = f.getAttribute("data-src") || "";
+      fetch("/api/waitlist", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: em, consent: true, website: f.elements.website.value, source: "landing-" + src }) })
         .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
         .then(function (x) {
           if (!x.ok || !x.j.ok) throw new Error((x.j && x.j.error) || "fail");
-          if (!x.j.already && window.smTrack) window.smTrack("generate_lead", { method: "varolista", source: f.getAttribute("data-src") || "" });
-          var box = d.createElement("div"); box.className = "wlok";
-          box.innerHTML = "<b>" + (x.j.already ? "Már a listán vagy, köszönjük!" : "Kész, feliratkoztál!") + "</b><p>" + (launchTxt ? "Nyitás: " + escH(launchTxt) + ". " : "Hamarosan nyitunk. ") + "Elsőként szólunk, addig itt az ajándékod" + (x.j.already ? "" : " (e-mailben is elküldtük)") + ".</p>" +
-            (x.j.download ? '<a class="btn" data-dl href="' + escH(x.j.download) + '">Letöltöm a Káoszmanagert</a>' : "");
-          f.parentNode.replaceChild(box, f);
+          if (!x.j.already && window.smTrack) window.smTrack("generate_lead", { method: "varolista", source: src });
+          thanks(!!x.j.already, x.j.download || "");
+          var h = src === "hero" ? $(".wlok.compact h3") : $("#wl-body h2");
+          if (h) h.focus({ preventScroll: src === "hero" });
         })
         .catch(function (err) {
           btn.disabled = false; btn.innerHTML = orig; msg.className = "wlmsg err";
@@ -87,11 +129,26 @@
     });
   });
 
+  /* ---- funkció-választó (lista + sötét részletező panel) ---- */
+  var fbtns = $$(".feat-btn");
+  fbtns.forEach(function (bt) {
+    bt.addEventListener("click", function () {
+      fbtns.forEach(function (o) {
+        var on = o === bt, p = d.getElementById(o.getAttribute("aria-controls"));
+        o.setAttribute("aria-pressed", on ? "true" : "false");
+        if (p) p.hidden = !on;
+      });
+      // mobilon a panel a lista alatt van: hozzuk látótérbe
+      var p = d.getElementById(bt.getAttribute("aria-controls"));
+      if (p && innerWidth < 940) { var r = p.getBoundingClientRect(); if (r.top > innerHeight - 120) p.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "nearest" }); }
+    });
+  });
+
   if (calm) { root.classList.add("calm"); return; }
   root.classList.add("motion");
 
   /* ---- görgetésre beúszás (lépcsőzetesen a testvérek között) ---- */
-  var groups = [".hero .copy > *", ".hero-side", ".gift-art", ".band h2", ".pain", ".answer", ".sec h2", ".kicker", ".sec .lead", ".feat", ".checks li", ".phone-big", ".steps li", ".price", ".mods a", ".faq details", ".final h2", ".final p", ".final .ctas"];
+  var groups = [".hero-meta", ".hero .h1", ".hero-foot > *", ".scene-box", ".strike p", ".quote", ".feat-head", ".feat-list li", ".demo-grid > *", ".steps li", ".price-intro > *", ".pcard", ".wl-box", ".faq-intro > *", ".faq details"];
   var items = [];
   groups.forEach(function (sel) { $$(sel).forEach(function (el, i) { if (el.classList.contains("rv")) return; el.classList.add("rv"); el.style.setProperty("--d", (Math.min(i, 8) * 70) + "ms"); items.push(el); }); });
   if ("IntersectionObserver" in window) {
@@ -99,102 +156,18 @@
     items.forEach(function (el) { io.observe(el); });
   } else items.forEach(function (el) { el.classList.add("in-view"); });
 
-  /* ---- Káoszmanager: görgetésre lapozódó könyv (borító kinyílik, a lapok egyenként átfordulnak) ---- */
-  var book = $("#book"), gsec = $("[data-scrolly]");
-  if (book && gsec) {
-    var leaves = $$(".leaf", book), N = leaves.length - 1; // az utolsó lap a jobb oldalon marad
-    var wide = matchMedia("(min-width:981px)");
-    var setMode = function () { gsec.classList.toggle("scrolly-on", wide.matches); };
-    setMode(); if (wide.addEventListener) wide.addEventListener("change", setMode);
-    var clamp = function (v) { return v < 0 ? 0 : v > 1 ? 1 : v; }, braf = 0;
-    var paint = function () {
-      braf = 0;
-      var vh = innerHeight, p;
-      if (wide.matches) { var r = gsec.getBoundingClientRect(); p = clamp(-r.top / Math.max(1, r.height - vh)); }
-      else { var a = book.parentNode.getBoundingClientRect(); p = clamp((vh * 0.85 - a.top) / (vh * 0.8)); }
-      var f = clamp((p - 0.06) / 0.84) * N;
-      book.style.setProperty("--shift", (-50 * (1 - clamp(f))).toFixed(2) + "%");
-      book.style.setProperty("--open", clamp(f * 2).toFixed(2));
-      leaves.forEach(function (l, i) {
-        var rr = i < N ? clamp(f - i) : 0;
-        l.style.setProperty("--r", rr.toFixed(3));
-        l.style.setProperty("--b", (1 - 0.2 * Math.sin(Math.PI * rr)).toFixed(3));
-        l.style.zIndex = rr >= 1 ? 10 + i : rr > 0 ? 60 : 40 - i;
-      });
-    };
-    var onBook = function () { if (!braf) braf = requestAnimationFrame(paint); };
-    addEventListener("scroll", onBook, { passive: true }); addEventListener("resize", onBook); paint();
-  }
-
-  /* ---- hero mockup: enyhe dőlés az egér után (csak asztali) ---- */
-  var mock = $("#mock");
-  if (mock && matchMedia("(hover:hover) and (pointer:fine)").matches) {
-    var raf = 0;
-    mock.addEventListener("pointermove", function (e) {
-      var r = mock.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, yy = (e.clientY - r.top) / r.height - 0.5;
-      cancelAnimationFrame(raf); raf = requestAnimationFrame(function () { mock.style.setProperty("--rx", (-yy * 6).toFixed(2) + "deg"); mock.style.setProperty("--ry", (x * 8).toFixed(2) + "deg"); });
-    });
-    mock.addEventListener("pointerleave", function () { mock.style.setProperty("--rx", "0deg"); mock.style.setProperty("--ry", "0deg"); });
-  }
-
-  /* ---- hero mockup: magától „dolgozik" (körbe-körbe, csak amíg látszik) ---- */
-  var tasks = $$("[data-task]"), left = $("#mm-left"), ring = $("#ring"), ringN = $("#ring-n"), dots = $$("#dots i"), toast = $("#toast"), conf = $("#confetti");
-  var pct = 68;
-  function setRing(v) { pct = v; if (ring) ring.style.setProperty("--p", v.toFixed(1)); if (ringN) ringN.textContent = Math.round(v) + "%"; }
-  function tweenRing(to, ms) { var from = pct, t0 = performance.now(); (function step(t) { var k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); setRing(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); })(t0); }
-  function burst() {
-    if (!conf) return;
-    while (conf.firstChild) conf.removeChild(conf.firstChild);
-    var cols = ["#F7D987", "#6D4AFF", "#1F2024", "#F4CF72", "#9B85FF"];
-    for (var i = 0; i < 18; i++) {
-      var s = d.createElement("i");
-      s.style.setProperty("--x", (Math.random() * 220 - 110).toFixed(0) + "px");
-      s.style.setProperty("--y", (-60 - Math.random() * 110).toFixed(0) + "px");
-      s.style.setProperty("--r", (Math.random() * 540 - 270).toFixed(0) + "deg");
-      s.style.background = cols[i % cols.length]; s.style.animationDelay = (Math.random() * 80).toFixed(0) + "ms";
-      conf.appendChild(s);
-    }
-  }
-  function refreshLeft() { if (left) left.textContent = tasks.filter(function (t) { return !t.classList.contains("done"); }).length; }
+  /* ---- mai-nap kártya: magától „halad" (körbe-körbe, csak amíg látszik) ---- */
+  var mock = $("#mock"), tasks = $$("[data-task]"), gN = $("#goal-n"), gBar = $("#goal-bar");
+  function goal(v) { if (gN) gN.textContent = v + "%"; if (gBar) gBar.style.width = v + "%"; }
   var seq = [
-    function () { if (tasks[1]) tasks[1].classList.add("done"); refreshLeft(); tweenRing(80, 900); },
-    function () { if (dots[4]) dots[4].classList.add("f", "pop"); },
-    function () { if (toast) toast.classList.add("show"); },
-    function () { if (tasks[2]) tasks[2].classList.add("done"); refreshLeft(); tweenRing(100, 1100); setTimeout(burst, 500); },
-    function () { if (toast) toast.classList.remove("show"); },
-    function () { // vissza az elejére
-      tasks.slice(1).forEach(function (t) { t.classList.remove("done"); }); refreshLeft();
-      dots.slice(4).forEach(function (x) { x.classList.remove("f", "pop"); }); tweenRing(68, 700);
-    },
+    function () { if (tasks[1]) tasks[1].classList.add("done"); goal(84); },
+    function () { if (tasks[2]) tasks[2].classList.add("done"); goal(100); },
+    function () { tasks.slice(1).forEach(function (t) { t.classList.remove("done"); }); goal(68); },
   ];
-  var waits = [1800, 1200, 1400, 1600, 2400, 2600], k = 0, timer = 0, running = false;
+  var waits = [2200, 3200, 2600], k = 0, timer = 0, running = false;
   function tick() { seq[k](); timer = setTimeout(tick, waits[k]); k = (k + 1) % seq.length; }
-  function run(on) { if (on === running) return; running = on; clearTimeout(timer); if (on) timer = setTimeout(tick, 1200); }
-  setRing(68);
-  if (mock && "IntersectionObserver" in window) new IntersectionObserver(function (es) { run(es[0].isIntersecting && !d.hidden); }, { threshold: 0.3 }).observe(mock);
+  function run(on) { if (on === running) return; running = on; clearTimeout(timer); if (on) timer = setTimeout(tick, 1600); }
+  goal(68);
+  if (mock && tasks.length === 3 && "IntersectionObserver" in window) new IntersectionObserver(function (es) { run(es[0].isIntersecting && !d.hidden); }, { threshold: 0.3 }).observe(mock);
   d.addEventListener("visibilitychange", function () { if (d.hidden) run(false); });
-
-  /* ---- nagy telefon: pipák + sáv, amikor először látszik ---- */
-  var ptasks = $$("[data-ptask]"), pbN = $("#pb-n"), bar = $("#pb-bar"), ptxt = $("#pb-txt"), phone = $(".phone-big");
-  if (phone && ptasks.length === 4 && "IntersectionObserver" in window) {
-    var played = false;
-    ptasks.slice(2).forEach(function (t) { t.classList.remove("done"); });
-    if (bar) bar.style.width = "0%";
-    new IntersectionObserver(function (es) {
-      if (!es[0].isIntersecting || played) return; played = true;
-      setTimeout(function () { if (bar) bar.style.width = "68%"; }, 300);
-      [2, 3].forEach(function (i, n) {
-        setTimeout(function () {
-          ptasks[i].classList.add("done"); if (pbN) pbN.textContent = 3 + n;
-          if (bar) bar.style.width = (n ? 100 : 84) + "%";
-          if (ptxt) ptxt.textContent = n ? "100% – megvan a hét! 🎉" : "84% – jó úton jársz!";
-        }, 1500 + n * 1100);
-      });
-    }, { threshold: 0.5 }).observe(phone);
-  }
-
-  /* ---- kártyák: fényfolt az egér alatt ---- */
-  $$(".feat, .price, .pain").forEach(function (c) {
-    c.addEventListener("pointermove", function (e) { var r = c.getBoundingClientRect(); c.style.setProperty("--mx", (e.clientX - r.left) + "px"); c.style.setProperty("--my", (e.clientY - r.top) + "px"); });
-  });
 })();

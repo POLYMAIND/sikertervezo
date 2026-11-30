@@ -39,7 +39,7 @@ function build(state, opts) {
       let en = em ? +em[1] * 60 + +em[2] : st + 60; if (!(en > st)) en = st + 60; en = Math.min(en, 23 * 60 + 59);
       const loc = (d.locs || {})[h] || "", uid = m[2] === undefined ? pad(hh) : pad(hh) + pad(mm);
       ev.push(["BEGIN:VEVENT", `UID:${k}T${uid}-ido@${o.domain}`, `DTSTAMP:${ds}`, `DTSTART;TZID=${TZ}:${ymd(k)}T${pad(hh)}${pad(mm)}00`, `DTEND;TZID=${TZ}:${ymd(k)}T${pad(Math.floor(en / 60))}${pad(en % 60)}00`,
-        `SUMMARY:${esc(title)}`, loc ? `LOCATION:${esc(loc)}` : null, "CATEGORIES:Időpont", "END:VEVENT"].filter(Boolean));
+        `SUMMARY:${esc((d.cancel && d.cancel[h] ? "Elmaradt: " : "") + title)}`, loc ? `LOCATION:${esc(loc)}` : null, d.cancel && d.cancel[h] ? "STATUS:CANCELLED" : null, "CATEGORIES:Időpont", "END:VEVENT"].filter(Boolean));
     });
   });
   // betervezett tartalmak

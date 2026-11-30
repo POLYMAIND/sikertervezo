@@ -27,7 +27,8 @@ if (mock) {
   await p.waitForSelector(".toast"); const t = await p.textContent(".toast");
   if (!/Átküldve/.test(t)) errs.push("PolyOS-átküldés: " + t);
 }
-await p.goto(BASE + "/app#beallitasok"); await p.click('[data-act="demoplan"][data-k="whitelabel"]'); await p.waitForTimeout(500);
+// a white label bemutató már nem a Beállításokból kapcsolható (a Sikermakernek nincs white label csomagja): közvetlenül állítjuk
+await p.goto(BASE + "/app#beallitasok"); await p.evaluate(() => localStorage.setItem("sikertervezo:demo-plan", "whitelabel")); await p.reload(); await p.waitForTimeout(500);
 await p.goto(BASE + "/app?wl=1#markam"); await p.waitForSelector("#markaszerk");
 await p.goto(BASE + "/app?wl=1#beallitasok"); await p.waitForSelector('[data-act="demoplan"][data-k="ingyenes"]');
 await p.click('[data-act="demoplan"][data-k="ingyenes"]'); await p.waitForSelector("#view .head");

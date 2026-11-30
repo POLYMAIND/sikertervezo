@@ -12,7 +12,8 @@ async function audit(user, detail) {
 
 module.exports = async function handler(req, res) {
   if (req.method !== "GET" && req.method !== "DELETE") return L.send(res, 405, { error: "method_not_allowed" });
-  const user = await L.getUser(req);
+  // ?nl=1: a kliens most módosította a hírlevél-beállítást → friss adat kell a CRM-jelentéshez
+  const user = await L.getUser(req, { fresh: /[?&]nl=1(&|$)/.test(String(req.url || "")) });
   if (!user) return L.send(res, 401, { error: "unauthorized" });
   if (req.method === "DELETE") {
     if (!L.serviceReady()) return L.send(res, 503, { error: "not_configured" });
@@ -24,10 +25,11 @@ module.exports = async function handler(req, res) {
     await audit(user, { at: new Date().toISOString(), stripeCancelled: r.stripeCancelled });
     return L.send(res, 200, { ok: true });
   }
-  const brand = B.resolveSlug(req);
-  const plan = L.serviceReady() ? await P.userPlan(user, brand) : { plan: "ingyenes", source: "none", features: [] };
-  // Sikermaker-regisztráló → Polymaind PolyOS CRM pipeline (egyszer fiókként, egyszer Pro-ként; sosem blokkol).
-  // White label márka felhasználója nem kerül bele (a márka gazdájáé), kivéve ha saját Sikermaker-előfizetése van.
-  if (user.confirmed) await CRM.reportUser(user, plan.plan, { brand, paying: plan.source === "subscription" }).catch(() => {});
+  const slug = B.resolveSlug(req);
+  const plan = L.serviceReady() ? await P.userPlan(user, slug) : { plan: "ingyenes", source: "none", features: [] };
+  // Sikermaker-regisztráló → Polymaind PolyOS CRM pipeline (egyszer fiókként, egyszer Pro-ként, és ha a hírlevél-
+  // beállítása változik; sosem blokkol).
+  // White label márka felhasználóját nem jelentjük (a márka gazdájának ügyfele).
+  if (user.confirmed) await CRM.reportUser(user, plan.plan, { brandSlug: slug }).catch(() => {});
   L.send(res, 200, Object.assign({ ok: true }, plan));
 };

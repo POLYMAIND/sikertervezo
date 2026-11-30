@@ -20,8 +20,14 @@ a foglalási rendszer kikerült (az a PolyOS Foglalás modulja), és kapott fió
 A csomagot **a szerver** dönti el (`api/_brands.js`): alap csomagnál a white label mezők ki sem mennek a böngészőnek,
 a `plan` mezőt pedig a márka-admin sem tudja átírni (csak a Polymaind, az adatbázisban).
 
-Bemutató módban (belépés nélkül) a Beállítások alján a két csomag között váltani lehet. Ez csak a kinézetet mutatja
-meg, a szerveren semmit nem enged. Kitalált white label minta: `?brand=minta-marka`.
+Bemutató módban (belépés nélkül) a Beállításokban az Ingyenes és a Pro csomag között lehet váltani (a white label
+váltó a 2026-os redesignnal kikerült a felületről). Ez csak a kinézetet mutatja meg, a szerveren semmit nem enged.
+Kitalált white label minta: `?brand=minta-marka`.
+
+**Arculat (2026, „old money”):** csont háttér, faszén, arany; Playfair Display + Inter. A tokenek forrása a design-csomag
+`tokens.css`-e, a kódban a `js/theme.js` (`SM`) és a `css/app.css` `:root`-ja. Az alap csomag színei, betűi és oldalsávja
+rögzítettek: az Admin → Arculat (platform-alapkinézet) színei és betűi az alap csomagra már nem hatnak, csak a white label
+márkákra a sajátjuk.
 
 ## Felépítés
 
@@ -72,7 +78,12 @@ node tests/smoke.mjs http://localhost:3000
    `sikertervezo_brand_admins`-ba; saját domainhez `BRAND_HOSTS`. Az arculatot ezután az admin maga állítja be a felületen.
 4. **PolyOS-híd:** a `docs/polyos-integracio.md` szerinti végpontok a PolyOS-ben, majd a `POLYOS_*` és `LINK_ENC_KEY` változók.
 5. **Fizetés (Stripe) + számla (Számlázz.hu):** lásd `docs/fizetes-szamlazas.md`.
-6. **iPhone-app (App Store):** `mobile/` (Capacitor), build és TestFlight Mac nélkül GitHub Actionsszel — lásd `docs/ios-app-store.md`.
+6. **Regisztrálók és hírlevél:** minden feliratkozó és regisztráló a Polymaind PolyOS CRM „Sikermaker regisztrálók”
+   pipeline-jába kerül (`POLYOS_CRM_WEBHOOK_SECRET`, napi `/api/crm-sync`). Hírlevél csak annak megy, aki a regisztrációnál
+   vagy a Beállítások → Fiók részben külön kéri: `user_metadata.newsletter = { ok, at }`, a CRM-be `newsletter: true/false`
+   (+ `newsletter_at`) mezővel jut el, le- és feliratkozáskor újra. A várólistás hozzájárulás NEM hírlevél-feliratkozás.
+   Admin → Regisztrálók → „Hírlevél” szűrő, CSV-letöltéssel.
+7. **iPhone-app (App Store):** `mobile/` (Capacitor), build és TestFlight Mac nélkül GitHub Actionsszel — lásd `docs/ios-app-store.md`.
 
 ## Biztonság röviden
 
