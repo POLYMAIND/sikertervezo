@@ -118,3 +118,44 @@ test("e-mail elírás-felismerés: gyakori elírások javítva, valódi címek b
   for (const [a, b] of [["x@gmai.com", "x@gmail.com"], ["x@gmial.com", "x@gmail.com"], ["x@gmail.co", "x@gmail.com"], ["x@gmail.hu", "x@gmail.com"], ["x@freemial.hu", "x@freemail.hu"], ["x@citromai.hu", "x@citromail.hu"], ["x@hotmial.com", "x@hotmail.com"]]) assert.equal(T.suggest(a), b, a);
   for (const a of ["x@gmail.com", "x@pelda.hu", "x@mail.com", "x@hotmail.hu", "x@me.com", "x@minta.hu", "rossz"]) assert.equal(T.suggest(a), null, a);
 });
+
+test("korlátlan tag: a márka adminja felveszi; a Shopify-vásárlás és -törlés, a +1 hónap sem változtat rajta", async () => {
+  env(); const orig = globalThis.fetch;
+  try {
+    const be = backend({ admin: true });
+    fresh("../api/_lib.js"); fresh("../api/_members.js");
+    const brand = fresh("../api/brand.js"), shop = fresh("../api/shopify.js");
+    const post = async (body) => { const r = res(); await brand({ method: "POST", url: "/api/brand?brand=minta", headers: { authorization: "Bearer tok-korlatlan" }, body }, r); return r; };
+    let r = await post({ action: "sub.set", email: "Orok@Pelda.hu", months: "korlatlan" });
+    assert.equal(r.statusCode, 200, r.body);
+    let m = be.members.get("orok@pelda.hu");
+    assert.equal(m.active_until, "9999-12-31T00:00:00.000Z"); assert.equal(m.source, "kezi"); assert.match(m.note, /^Korlátlan/);
+    // +1 hónap korlátlan tagnál: változatlan (nem csordul túl)
+    r = await post({ action: "sub.set", email: "orok@pelda.hu", months: 1 });
+    assert.equal(r.statusCode, 200); assert.equal(JSON.parse(r.body).unlimited, true);
+    assert.equal(be.members.get("orok@pelda.hu").active_until, "9999-12-31T00:00:00.000Z");
+    // Shopify-vásárlás, majd a rendelés törlése: a korlátlan kézi tagság megmarad
+    const order = Object.assign({}, ORDER, { email: "orok@pelda.hu" });
+    r = res(); await shop(req(order, "orders/paid"), r); assert.equal(r.statusCode, 200);
+    r = res(); await shop(req(order, "orders/cancelled"), r); assert.equal(r.statusCode, 200);
+    m = be.members.get("orok@pelda.hu");
+    assert.equal(m.active_until, "9999-12-31T00:00:00.000Z"); assert.equal(m.source, "kezi");
+    // érvénytelen időtartam továbbra is hiba
+    r = await post({ action: "sub.set", email: "masik@pelda.hu", months: "orokre" });
+    assert.equal(r.statusCode, 400);
+    // a hozzáférés él
+    const P = fresh("../api/_plan.js");
+    const p = await P.userPlan({ id: "11111111-1111-1111-1111-111111111111", email: "orok@pelda.hu", confirmed: true }, "minta");
+    assert.equal(p.plan, "pro"); assert.equal(p.source, "brandadmin"); // a tesztben admin is; a tag-ágat a lenti ellenőrzés fedi
+  } finally { globalThis.fetch = orig; }
+});
+
+test("korlátlan tag belép: Pro, „member” forrással", async () => {
+  env(); const orig = globalThis.fetch;
+  try {
+    const be = backend(); const P = fresh("../api/_plan.js");
+    be.members.set("orok@pelda.hu", { email: "orok@pelda.hu", active_until: "9999-12-31T00:00:00.000Z", source: "kezi" });
+    const p = await P.userPlan({ id: "11111111-1111-1111-1111-111111111111", email: "orok@pelda.hu", confirmed: true }, "minta");
+    assert.equal(p.plan, "pro"); assert.equal(p.source, "member"); assert.ok(!p.locked);
+  } finally { globalThis.fetch = orig; }
+});
