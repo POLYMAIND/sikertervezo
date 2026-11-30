@@ -16,7 +16,6 @@
 
 - Ingyenes (0 Ft, időkorlát nélkül): Vezérlőpult és napi lépések, naptár az appon belül, gondolattérkép kérdéssorral, célok, szokások, olvasólista, heti és havi értékelő, matricák és oklevél.
 - Pro (1 990 Ft / hó, bármikor lemondható): az Ingyenes csomagon felül Kapcsolatok, Ügyfelek, Tartalomtervező, naptár-szinkron Google- és iPhone-naptárral, más naptárak behúzása, e-mail-küldés az appból.
-- White label (egyedi ajánlat): coachoknak, oktatóknak és közösségeknek; a tervező a partner nevével, logójával és színeivel jelenik meg a tagjainak.
 
 ## Fő funkciók
 
