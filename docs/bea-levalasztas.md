@@ -25,7 +25,7 @@ Bea (az egyetlen white label ügyfelünk) tervezőjét teljesen külön kell vá
 |---|---|
 | Ki az adatkezelő? | **Bea** (az ő cége) |
 | Ki üzemelteti? | **Mi.** Minden szolgáltatás a **mi fiókjainkban, új, különálló projektként** készül: GitHub, Vercel, Supabase, Brevo (és ha kell, a Google OAuth-alkalmazás) |
-| Mi van Beánál? | Csak a **domain** (még el kell kérni tőle, és vagy átadja nekünk a DNS kezelését, vagy ő állítja be a megadott rekordokat) és a **Shopify-boltja** (már az övé) |
+| Mi van Beánál? | Csak a **domain** (az elkérését és a DNS-beállítást mi intézzük, ez nem kerül a levélbe) és a **Shopify-boltja** (már az övé) |
 | Mobilapp | **Nem kell** |
 | Stripe, Számlázz.hu, Pro csomag | **Nem adjuk ki neki**, kikerülnek a kódjából |
 | Várólista (Káoszmanager) | **Nem kell**, kikerül |
@@ -92,7 +92,7 @@ Ebből következik:
 - Döntés arról, hogy marad-e white label ajánlatunk.
 
 ### 4.7 Munka
-Mobilapp és fizetés nélkül körülbelül **3–4 munkanap**, plusz a domain (DNS) beállítása Beával. Ebben nincs benne a Google hitelesítésének várakozási ideje, ha a naptár-szinkron kell.
+Mobilapp és fizetés nélkül körülbelül **3–4 munkanap**, plusz a domain (DNS) beállítása. Ebben nincs benne a Google hitelesítésének várakozási ideje, ha a naptár-szinkron kell.
 
 ## 5. Nyitott kérdések
 
@@ -120,9 +120,8 @@ Jó hírem van: szétszedjük a terveződet a Sikermakertől, és teljesen öná
 A technikai részt (a kódot, a tárhelyet, az adatbázist és a levélküldést) mi intézzük, neked ezzel nem lesz dolgod. Pár dolog kellene csak tőled:
 
 1. **Domain.** Milyen címen fusson? Ha már van ötleted vagy megvett címed, írd meg. Ha nincs, segítünk kitalálni.
-2. **Hozzáférés a domain beállításaihoz.** A levelek (regisztráció, jelszócsere stb.) a te címedről mennek majd ki a felhasználóidnak, ehhez és az oldal bekötéséhez pár beállítást kell tenni a domainnél. Vagy adj hozzáférést, és megcsináljuk mi, vagy küldjük a pontos listát, és beírod te (vagy akinél a domain van).
-3. **Céges adatok.** Mivel ezentúl te kezeled a felhasználóid adatait, az ÁSZF-be és az adatkezelési tájékoztatóba a te céged kerül. Küldd át a cégnevet, a címet, az adószámot és egy kapcsolattartó e-mail-címet.
-4. **Google-naptár összekötés.** Kell az induláskor? Ehhez a Google-nek is jóvá kell hagynia az appodat, és ez akár pár hétig is eltarthat. Ha nem sürgős, később is ráérünk.
+2. **Céges adatok.** Mivel ezentúl te kezeled a felhasználóid adatait, az ÁSZF-be és az adatkezelési tájékoztatóba a te céged kerül. Küldd át a cégnevet, a címet, az adószámot és egy kapcsolattartó e-mail-címet.
+3. **Google-naptár összekötés.** Kell az induláskor? Ehhez a Google-nek is jóvá kell hagynia az appodat, és ez akár pár hétig is eltarthat. Ha nem sürgős, később is ráérünk.
 
 Amire még számíts:
 - A költözés előtt a felhasználóidnak küldünk egy rövid levelet, hogy tudják, mi történik. A szövegét megírjuk, te csak rábólintasz.
