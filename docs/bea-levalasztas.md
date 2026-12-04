@@ -24,8 +24,8 @@ Bea (az egyetlen white label ügyfelünk) tervezőjét teljesen külön kell vá
 | Kérdés | Döntés |
 |---|---|
 | Ki az adatkezelő? | **Bea** (az ő cége) |
-| Ki üzemelteti? | **Bea** a tulajdonos, de a technikai részt mi adjuk: **a GitHubot, a Vercelt és a Supabase-t mi intézzük** (a mi fiókjainkban, külön projektként) |
-| Mi van Beánál? | A **domain** (még el kell kérni tőle), a **Brevo-fiók** (levélküldés a saját domainjéről) és a **Shopify-boltja** (már az övé) |
+| Ki üzemelteti? | **Mi.** Minden szolgáltatás a **mi fiókjainkban, új, különálló projektként** készül: GitHub, Vercel, Supabase, Brevo (és ha kell, a Google OAuth-alkalmazás) |
+| Mi van Beánál? | Csak a **domain** (még el kell kérni tőle, és vagy átadja nekünk a DNS kezelését, vagy ő állítja be a megadott rekordokat) és a **Shopify-boltja** (már az övé) |
 | Mobilapp | **Nem kell** |
 | Stripe, Számlázz.hu, Pro csomag | **Nem adjuk ki neki**, kikerülnek a kódjából |
 | Várólista (Káoszmanager) | **Nem kell**, kikerül |
@@ -33,7 +33,7 @@ Bea (az egyetlen white label ügyfelünk) tervezőjét teljesen külön kell vá
 
 Ebből következik:
 - **Adatfeldolgozói szerződés kell.** Bea az adatkezelő, de az adatbázis a mi fiókunkban lesz, így mi leszünk az adatfeldolgozója. Ezt egy rövid szerződéssel kell rendezni, és a mi adatkezelési tájékoztatónkba is be kell írni, hogy a tárhelyet mi adjuk.
-- **A díjak minket terhelnek:** a Supabase (kb. 25 USD/hó) és a Vercel. Meg kell beszélni, hogy ezt tovább számlázzuk-e Beának.
+- **A díjak minket terhelnek:** a Supabase (kb. 25 USD/hó), a Vercel és a Brevo (kis mennyiségig ingyenes). Meg kell beszélni, hogy ezt tovább számlázzuk-e Beának.
 - Mivel a kód nálunk marad, nem kell felhasználási jogról szerződni, és a hibajavítás is a miénk marad.
 
 ## 4. A terv
@@ -42,7 +42,7 @@ Ebből következik:
 - **Új GitHub-repó** a jelenlegi kód kitakarított másolatával. *(Javaslat: külön repó, nem a mostani konfigurálása, mert sok minden kikerül belőle, és így biztosan nem keveredik semmi.)*
 - **Új Vercel-projekt,** saját környezeti változókkal és új titkos kulcsokkal (`LINK_ENC_KEY`, `CRON_SECRET`, `SEND_EMAIL_HOOK_SECRET`). A `LINK_ENC_KEY` régi értékére a költözésnél még szükség lehet, ha titkosított adat is átjön.
 - **Új Supabase-projekt** EU-régióban, Pro csomaggal a mentések miatt.
-- **Brevo** (Bea fiókja, meghív minket): SPF/DKIM a domainjén, ez lesz az auth-levelek küldője.
+- **Brevo** (a mi fiókunkban, külön küldővel): Bea domainjéről küld, ehhez SPF/DKIM rekordok kellenek a domainjén. Ez lesz az auth-levelek küldője.
 - **Domain:** Bea DNS-ében a Vercelre irányítjuk.
 - **Google-naptár szinkron:** saját Google OAuth-alkalmazás kell hozzá, és a Google hitelesítése akár hetekig is tarthat. Bea dönti el, kell-e az induláskor (benne van a levélben). Ha nem, az elején kimarad.
 - **GA és Meta pixel:** a sajátja, vagy kikapcsolva.
@@ -92,7 +92,7 @@ Ebből következik:
 - Döntés arról, hogy marad-e white label ajánlatunk.
 
 ### 4.7 Munka
-Mobilapp és fizetés nélkül körülbelül **3–4 munkanap**, plusz a domain és a Brevo beállítása Beával. Ebben nincs benne a Google hitelesítésének várakozási ideje, ha a naptár-szinkron kell.
+Mobilapp és fizetés nélkül körülbelül **3–4 munkanap**, plusz a domain (DNS) beállítása Beával. Ebben nincs benne a Google hitelesítésének várakozási ideje, ha a naptár-szinkron kell.
 
 ## 5. Nyitott kérdések
 
@@ -117,10 +117,10 @@ Szia Bea!
 
 Jó hírem van: szétszedjük a terveződet a Sikermakertől, és teljesen önálló lesz. Saját címen, saját arculattal, a felhasználóid adatai pedig külön adatbázisban lesznek, semmi nem keveredik a mieinkkel. A felhasználóidnak szinte semmi nem változik: ugyanazzal a jelszóval lépnek be, és minden tervük megmarad.
 
-A technikai részt (a kódot, a tárhelyet és az adatbázist) mi intézzük, neked ezzel nem lesz dolgod. Pár dolog kellene csak tőled:
+A technikai részt (a kódot, a tárhelyet, az adatbázist és a levélküldést) mi intézzük, neked ezzel nem lesz dolgod. Pár dolog kellene csak tőled:
 
 1. **Domain.** Milyen címen fusson? Ha már van ötleted vagy megvett címed, írd meg. Ha nincs, segítünk kitalálni.
-2. **Egy Brevo-fiók a saját nevedre.** Ezen mennek majd ki a levelek a felhasználóidnak (regisztráció, jelszócsere stb.), a te neveddel és címeddel. Csak regisztrálj, és hívj meg minket, a beállítást megcsináljuk mi. Kis mennyiségig ingyenes.
+2. **Hozzáférés a domain beállításaihoz.** A levelek (regisztráció, jelszócsere stb.) a te címedről mennek majd ki a felhasználóidnak, ehhez és az oldal bekötéséhez pár beállítást kell tenni a domainnél. Vagy adj hozzáférést, és megcsináljuk mi, vagy küldjük a pontos listát, és beírod te (vagy akinél a domain van).
 3. **Céges adatok.** Mivel ezentúl te kezeled a felhasználóid adatait, az ÁSZF-be és az adatkezelési tájékoztatóba a te céged kerül. Küldd át a cégnevet, a címet, az adószámot és egy kapcsolattartó e-mail-címet.
 4. **Google-naptár összekötés.** Kell az induláskor? Ehhez a Google-nek is jóvá kell hagynia az appodat, és ez akár pár hétig is eltarthat. Ha nem sürgős, később is ráérünk.
 
