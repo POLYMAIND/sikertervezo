@@ -4,7 +4,7 @@
  *   - navigáció offline: az app (/app) a tárolt példányból indul; a landing (/) csak hálózatról jön;
  *   - /api/* és minden idegen domain: NEM nyúlunk hozzá (adat sosem kerül a gyorsítótárba).
  * Új kiadásnál a VERSION emelése törli a régi gyorsítótárat. */
-const VERSION = "st-v12";
+const VERSION = "st-v13";
 const SHELL = ["/app", "/css/app.css", "/js/native.js", "/js/theme.js", "/js/polyos.js", "/js/store.js", "/js/dsimport.js", "/js/evterv.js", "/js/app.js", "/js/boot.js", "/favicon.svg", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png", "/img/sm/sm-gold.png", "/img/sm/sm-ink.png"];
 
 self.addEventListener("install", (e) => {
@@ -24,6 +24,6 @@ self.addEventListener("fetch", (e) => {
         if (res.ok && res.type === "basic" && (req.mode !== "navigate" || url.pathname === "/app")) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req.mode === "navigate" ? "/app" : req, copy)); }
         return res;
       })
-      .catch(() => req.mode === "navigate" ? (url.pathname === "/app" ? caches.match("/app") : Promise.reject(new Error("offline"))) : caches.match(req))
+      .catch(() => req.mode === "navigate" ? (url.pathname === "/app" || url.pathname === "/evterv" ? caches.match("/app") : Promise.reject(new Error("offline"))) : caches.match(req))
   );
 });

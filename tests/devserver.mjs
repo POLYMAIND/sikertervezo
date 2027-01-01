@@ -17,6 +17,7 @@ http.createServer(async (req, res) => {
     try { await require(file)(req, res); } catch (e) { console.error(e); res.statusCode = 500; res.end("{}"); }
     return;
   }
+  if (u.pathname === "/evterv") u.pathname = "/app";
   let f = path.join(root, "public", path.normalize(u.pathname).replace(/^(\.\.[/\\])+/, ""));
   if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, "index.html");
   if (!fs.existsSync(f) && fs.existsSync(f + ".html")) f = f + ".html";
