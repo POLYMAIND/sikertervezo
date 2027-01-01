@@ -292,7 +292,7 @@ function bindBoards(){
 }
 
 /* ---------- nav ---------- */
-const VIEWS=[["ma","Vezérlőpult"],["naptar","Naptár"],["szokasok","Szokások"],["tervek","Tervek"],["terkep","Gondolattérkép"],["olvasas","Olvasás"],["kapcsolatok","Kapcsolatok"],["ugyfelek","Ügyfelek"],["tartalom","Tartalom"],["csapat","Csapat"],["szamok","Számok"],["ertekelesek","Értékelések"],["matricak","Matricák"],["bovitesek","Bővítések"],["beallitasok","Beállítások"]];
+const VIEWS=[["ma","Vezérlőpult"],["naptar","Naptár"],["szokasok","Szokások"],["evterv","Évtervező"],["tervek","Tervek"],["terkep","Gondolattérkép"],["olvasas","Olvasás"],["kapcsolatok","Kapcsolatok"],["ugyfelek","Ügyfelek"],["tartalom","Tartalom"],["csapat","Csapat"],["szamok","Számok"],["ertekelesek","Értékelések"],["matricak","Matricák"],["bovitesek","Bővítések"],["beallitasok","Beállítások"]];
 if(FEAT("notesz"))VIEWS.splice(VIEWS.findIndex(x=>x[0]==="olvasas")+1,0,["notesz","Szakmai Napló"]);
 [["csapat","csapat"],["szamok","szamok"]].forEach(([v,f])=>{if(!FEAT(f)){const i=VIEWS.findIndex(x=>x[0]===v);if(i>=0)VIEWS.splice(i,1)}});
 // kikapcsolt PolyOS-ajánlónál (Admin → Márkák) a Bővítések menüpont sem látszik, hacsak nincs már összekapcsolt PolyOS-modul
@@ -336,7 +336,8 @@ const SICON={
   ma:'<circle cx="9" cy="9" r="3.2"/><path d="M9 1.5v2M9 14.5v2M1.5 9h2M14.5 9h2M3.7 3.7l1.4 1.4M12.9 12.9l1.4 1.4M3.7 14.3l1.4-1.4M12.9 5.1l1.4-1.4"/>',
   naptar:'<rect x="2.5" y="3.5" width="13" height="12" rx="1.5"/><path d="M2.5 7h13M6 1.8v3M12 1.8v3"/>',
   szokasok:'<circle cx="9" cy="9" r="6.5"/><circle cx="9" cy="9" r="3"/>',
-  tervek:'<path d="M3.5 15.5V2.5"/><path d="M3.5 3h9l-2 3 2 3h-9"/><path d="M7 15.5h7"/>',
+  evterv:'<path d="M2.5 4.8l1.5 1.5L7 3.3"/><path d="M9.5 5h6"/><path d="M2.5 12.3l1.5 1.5L7 10.8"/><path d="M9.5 12.5h6"/>',
+tervek:'<path d="M3.5 15.5V2.5"/><path d="M3.5 3h9l-2 3 2 3h-9"/><path d="M7 15.5h7"/>',
   terkep:'<circle cx="9" cy="9" r="2.4"/><circle cx="3" cy="4" r="1.4"/><circle cx="15" cy="4" r="1.4"/><circle cx="3" cy="14" r="1.4"/><circle cx="15" cy="14" r="1.4"/><path d="M4.2 5l3 2.5M13.8 5l-3 2.5M4.2 13l3-2.5M13.8 13l-3-2.5"/>',
   olvasas:'<path d="M9 4.5C7.5 3.3 5 3 2.5 3.3v10.5c2.5-.3 5 0 6.5 1.2 1.5-1.2 4-1.5 6.5-1.2V3.3C13 3 10.5 3.3 9 4.5zM9 4.5V15"/>',
   ertekelesek:'<path d="M2.5 14l4-4.5 3 2.5 6-7"/><path d="M11.5 5h4v4"/>',
@@ -350,7 +351,7 @@ const SICON={
 };
 const nicon=(k,sz)=>{sz=sz||22;return SICON[k]?`<svg viewBox="0 0 18 18" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SICON[k]}</svg>`:`<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NICON[k]||""}</svg>`};
 /* az oldalsáv csoportjai (a design szerint): Nap / Gondolkodás / Üzlet / Több */
-const NGROUPS=[["Nap",["ma","naptar","szokasok"]],["Gondolkodás",["tervek","terkep","olvasas","notesz","ertekelesek"]],["Üzlet",["kapcsolatok","ugyfelek","tartalom","csapat","szamok"]],["Több",["matricak","bovitesek","beallitasok","markam","admin"]]];
+const NGROUPS=[["Nap",["ma","naptar","szokasok"]],["Gondolkodás",["evterv","tervek","terkep","olvasas","notesz","ertekelesek"]],["Üzlet",["kapcsolatok","ugyfelek","tartalom","csapat","szamok"]],["Több",["matricak","bovitesek","beallitasok","markam","admin"]]];
 const TABS=["ma","naptar","kapcsolatok","tartalom","szokasok","terkep"].filter(k=>VIEWS.some(v=>v[0]===k)).slice(0,4);
 function navBadge(k,dc){if(!PRO&&PRO_VIEWS.includes(k))return 0;if(k==="kapcsolatok"&&dc.f)return dc.f;if(k==="ugyfelek"&&dc.r)return dc.r;return 0}
 function nav(){
@@ -1159,9 +1160,12 @@ function evCard(y,k){
   const on=e&&(e.i||EV.str(e.a.q1)),n=e&&EV.ready(e.a)?EV.econ(e.a,y,T):null;
   return `<div class="card mzstart"><span class="ic" aria-hidden="true">${nicon("tervek")}</span><div class="grow"><b>Évtervező</b><span class="s">${e&&e.applied?`A ${y}. évi terved le van bontva negyedévre, hónapra és hétre.${n&&n.pm?` Havonta kb. ${n.pm} vevő kell hozzá.`:""}`:e&&e.plan?"Elkészült a terved, de még nincs beírva a Tervekbe.":on?"Félbehagytad a kérdéseket. Onnan folytathatod, ahol abbahagytad.":"Nyolc lépésben végigkérdez, kiszámolja, hány vevő kell a pénzedhez, és hetekre bontja az első 90 napot."}</span></div><button class="btn" data-act="evopen">${e&&e.plan?"Megnyitom":on?"Folytatom":"Megtervezem az évem"}</button></div>`;
 }
-function evOpen(){const y=evYear(),e=evOf(y);ui.ev={y,i:Math.min(e.i||0,EV.STEPS.length-1),cks:[],pg:e.plan?"plan":"q",st:null,err:""};evRender();evStatus()}
+function evOpen(){const y=evYear(),e=evOf(y);ui.ev={y,i:Math.min(e.i||0,EV.STEPS.length-1),cks:[],pg:e.plan?"plan":"q",st:null,err:""};evAddr("/evterv","");evRender();evStatus()}
+// a címsorban a megosztható /evterv áll, amíg nyitva van; bezárva a Tervek címe
+function evAddr(path,hash){if(NATIVE)path=location.pathname;const q=new URLSearchParams(location.search);["regisztracio","belepes","evterv"].forEach(k=>q.delete(k));try{history.replaceState(null,"",path+(q.toString()?"?"+q:"")+hash)}catch(e){}}
+function evHide(){const el=$("#evquiz");if(el)el.remove();ui.ev=null;document.body.classList.remove("ob-open")}
 function evStatus(){const z=ui.ev;if(DEMO||!ctx.evterv||!z)return;const done=r=>{z.st=r;if(ui.ev===z&&z.pg==="num")evRender()};ctx.evterv({action:"status"}).then(done,()=>done({ready:false,left:0}))}
-function evClose(){const el=$("#evquiz");if(el)el.remove();ui.ev=null;document.body.classList.remove("ob-open");render()}
+function evClose(){evHide();evAddr("/app","#tervek");render()}
 const evIn=(p,v,ex,o)=>`<input type="${(o&&o.type)||"text"}" ${o&&o.num?'inputmode="decimal"':""} data-ev="${p}" value="${esc(v||"")}" placeholder="${esc(ex||"")}" maxlength="${o&&o.num?20:120}"${o&&o.type==="date"?` min="${ui.ev.y}-01-01" max="${ui.ev.y}-12-31"`:""}${o&&o.al?` aria-label="${esc(o.al)}"`:""} autocomplete="off">`;
 const evNum=(p,l,v,ex,u)=>`<label class="f">${esc(l)}<span class="evnum">${evIn(p,v,ex,{num:1})}<i>${u}</i></span></label>`;
 function evLive(o){if(!o||o.keep==null)return `<span class="muted">Az ár és a létszám után kiszámoljuk, mennyi marad nálad.</span>`;
@@ -2350,7 +2354,8 @@ function render(){
   window.scrollTo(0,y);
   checkAch(false);
 }
-function go(){const h=(location.hash||"").slice(1);if(h!=="ertekelesek"&&ui.rev&&!ui.rev.keep)ui.rev=null;if(ui.brand&&h!==route){ui.brand=null;ui.brandFor=null;repaint()}route=RENDER[h]&&VIEWS.some(v=>v[0]===h)?h:"ma";trayOpen=false;ui.sel=null;render();window.scrollTo(0,0)}
+// az Évtervező a Tervek fölött nyílik: a menüből (#evterv) és a saját címéről (/evterv) is
+function go(){const h=(location.hash||"").slice(1);if(h==="evterv"){ui.planK="y";ui.rev=null;route="tervek";trayOpen=false;ui.sel=null;render();window.scrollTo(0,0);evOpen();return}if(ui.ev)evHide();if(h!=="ertekelesek"&&ui.rev&&!ui.rev.keep)ui.rev=null;if(ui.brand&&h!==route){ui.brand=null;ui.brandFor=null;repaint()}route=RENDER[h]&&VIEWS.some(v=>v[0]===h)?h:"ma";trayOpen=false;ui.sel=null;render();window.scrollTo(0,0)}
 window.addEventListener("hashchange",go);
 
 /* ---------- events ---------- */
@@ -2489,7 +2494,7 @@ document.addEventListener("click",e=>{
     case"dshow":{const d=dashPrefs();d.hidden=d.hidden.filter(k=>k!==b.dataset.k);save();render();break}
     case"dreset":S.prefs.dash={};save();render();toast("A Vezérlőpult visszaállt az alap elrendezésre.");break;
     case"authshow":ctx.showAuth("belepes");break;
-    case"signup":ctx.showAuth("regisztracio");break;
+    case"signup":{const ev=DEMO&&(ui.ev||Object.values(S.evterv||{}).some(e=>EV.str((e.a||{}).q1)))&&S.evterv;if(ui.ev)evHide();ctx.showAuth("regisztracio",ev||null);break}
     case"logout":ctx.logout();break;
     case"medelask":ui.meDel=true;render();setTimeout(()=>{const i=$("#medel-email");if(i)i.focus()},0);break;
     case"medelno":ui.meDel=false;render();break;
@@ -2802,7 +2807,8 @@ if(!S.maps){S.maps=[S.blank?{id:uid(),title:"Első térképem",nodes:[{id:uid(),
 go();
 if(ctx.payResult==="ok")setTimeout(()=>toast(PRO?"Köszönjük! A Pro bekapcsolt.":"Köszönjük a fizetést! A Pro pár másodpercen belül bekapcsol, frissítsd az oldalt."),400);
 // az évtervező linkjéről érkezett, és még nincs terve: egyenesen a kérdésekhez (a bevezető a következő megnyitáskor jön)
-if(ctx.evtervStart==="link"||(ctx.evtervStart==="fiok"&&!evPeek(evYear())&&!S.onboarded)){if(route!=="tervek")location.hash="tervek";ui.planK="y";evOpen()}
+if(ctx.evtervCarry){S.evterv=S.evterv||{};Object.keys(ctx.evtervCarry).forEach(y=>{if(/^\d{4}$/.test(y)&&!S.evterv[y]){const c=ctx.evtervCarry[y];S.evterv[y]={a:c.a||{},i:c.i||0}}});save()}
+if(ctx.evtervStart==="link"||(ctx.evtervStart==="fiok"&&!evPeek(evYear())&&!S.onboarded)){route="tervek";ui.planK="y";render();evOpen()}
 else if((S.blank&&!S.onboarded&&!DEMO)||/[?&]bevezeto\b/.test(location.search))obOpen();
 // iOS-app, belépve: az emlékeztetők ütemezése (az első indításkor itt kéri az iOS az értesítési engedélyt; a bevezető után)
 if(NATIVE&&!DEMO&&ST.native&&!(S.blank&&!S.onboarded)){remindersCard();setTimeout(()=>ST.native.remindEnable(S).then(ok=>{ui.notif=ok}),2000)}

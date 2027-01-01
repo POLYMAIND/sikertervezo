@@ -138,7 +138,7 @@
       eyebrow = "Új jelszó"; title = `Még egy <em>lépés.</em>`; lead = "Add meg az új jelszavad.";
       body = `<form class="stack aform" data-auth="newpw">${fld("Új jelszó", `<input type="password" name="password" autocomplete="new-password" placeholder="Legalább 8 karakter" minlength="8" required>`)}<button class="btn lg">Jelszó mentése</button></form>`;
     } else {
-      title = `Jó újra <em>látni.</em>`;
+      title = `Jó újra <em>látni.</em>`; if (evIntent()) lead = "Belépés után egyből az évtervező kérdései jönnek.";
       body = `<form class="stack aform" data-auth="login">
         ${fld("E-mail-cím", `<input type="email" name="email" autocomplete="email" placeholder="nev@vallalkozas.hu" required>`)}
         ${fld("Jelszó", `<input type="password" name="password" autocomplete="current-password">`, `<button type="button" class="alink2" data-tab="elfelejtett">Elfelejtetted?</button>`)}
@@ -312,11 +312,12 @@
       billing: async (action) => api("/api/billing" + location.search, { method: "POST", body: JSON.stringify({ action }) }),
       billingReady: !!(config.billing && config.billing.enabled),
       evterv: async (payload) => api("/api/evterv" + location.search, { method: "POST", body: JSON.stringify(payload) }),
-      evtervStart: evtervStart(user),
+      evtervStart: evtervStart(user), evtervCarry: demo ? null : evCarry(),
       calendar: async (action, payload) => api("/api/calendar", { method: "POST", body: JSON.stringify(Object.assign({ action }, payload || {})) }),
       admin: async (action, payload) => api("/api/admin", { method: "POST", body: JSON.stringify(Object.assign({ action }, payload || {})) }),
       // zárt regisztrációnál a bemutató gombjai a landing várólistájára visznek (nem a belépőképernyőre)
-      showAuth: (tab) => { if (!signupOpenNow() && !loginAllowed()) { if (NATIVE) { authScreen("regisztracio"); return; } location.href = "/#varolista"; return; } sessionStorage.removeItem(DEMO_CHOSEN); authScreen(tab === "belepes" ? "belepes" : "regisztracio"); },
+      // ev: a demó évtervezőjéből jön (a válaszaival), ezért regisztráció vagy belépés után is oda érkezik vissza
+      showAuth: (tab, ev) => { if (ev) { ls.set(EV_INTENT, String(Date.now())); ls.set(EV_CARRY, JSON.stringify({ at: Date.now(), data: ev })); } cleanUrl(NATIVE ? "" : ev ? "/evterv" : "/app", ""); if (!signupOpenNow() && !loginAllowed()) { if (NATIVE) { authScreen("regisztracio"); return; } location.href = "/#varolista"; return; } sessionStorage.removeItem(DEMO_CHOSEN); authScreen(tab === "belepes" ? "belepes" : "regisztracio"); },
       logout: async () => { await store.signOut(); sessionStorage.removeItem(DEMO_CHOSEN); location.hash = ""; location.reload(); },
       // bemutató módban a csomag kézzel váltható: ingyenes / pro / white label (csak a kinézet és a zárolások; a szerver semmit nem enged ezzel)
       setDemoPlan: (p) => { ls.set(DEMO_PLAN_KEY, ["ingyenes", "pro", "whitelabel"].includes(p) ? p : "pro"); location.reload(); },
@@ -344,6 +345,8 @@
         try { const r = await ctx.billing("checkout"); if (r && r.url) { location.href = r.url; return; } } catch (e) { /* nem sikerült: marad az app, a Pro gomb ott is működik */ }
       }
     }
+    if (!demo) ls.set(KNOWN, "1");
+    cleanUrl(location.pathname === "/evterv" ? "/app" : "");
     $("#boot").hidden = true; $("#appshell").hidden = false;
     // kilépés a bemutatóból / kijelentkezés: mindig látható helyen (az app kattintás-kezelője fogja meg a data-act-et)
     setFoot(demo
@@ -371,16 +374,30 @@
   // az évtervező közvetlen linkje (/evterv → /app?regisztracio&evterv): regisztráció vagy belépés után egyenesen a kérdésekhez visz.
   // A szándék a fiókba is bekerül (start: "evterv"), mert a megerősítő levél sokszor másik böngészőben nyílik meg.
   const EV_INTENT = "sikertervezo:evterv-intent";
+  // ebben a böngészőben már volt belépve: az évtervező linkje neki a belépést mutatja, nem a regisztrációt
+  const KNOWN = "sikertervezo:volt-fiok";
+  // a demóban megválaszolt évtervező-kérdések átmennek az új fiókba (csak ebben a böngészőben, két napig)
+  const EV_CARRY = "sikertervezo:evterv-atvitel";
+  function evCarry() {
+    let c = null; try { c = JSON.parse(ls.get(EV_CARRY) || "null"); } catch (e) {}
+    ls.del(EV_CARRY);
+    return c && Date.now() - c.at < 48 * 3600e3 ? c.data : null;
+  }
   function evIntent() { return Date.now() - +(ls.get(EV_INTENT) || 0) < 48 * 3600e3; }
   function evtervStart(user) { const on = evIntent() ? "link" : user && user.start === "evterv" ? "fiok" : ""; ls.del(EV_INTENT); return on; }
   (function () {
     const q = new URLSearchParams(location.search);
-    if (!q.has("evterv")) return;
+    if (!q.has("evterv") && location.pathname !== "/evterv") return;
     ls.set(EV_INTENT, String(Date.now()));
     try { sessionStorage.removeItem(DEMO_CHOSEN); } catch (e) {}
-    q.delete("evterv");
-    history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
+    cleanUrl(NATIVE ? location.pathname : "/evterv");
   })();
+  // a belépő- és regisztrációs paraméter csak a képernyőt választja ki: utána ne maradjon a címsorban (másolnák, megosztanák)
+  function cleanUrl(path, hash) {
+    const q = new URLSearchParams(location.search);
+    ["regisztracio", "belepes", "evterv"].forEach((k) => q.delete(k));
+    try { history.replaceState(null, "", (path || location.pathname) + (q.toString() ? "?" + q : "") + (hash == null ? location.hash : hash)); } catch (e) {}
+  }
 
   (async function main() {
     config = await getConfig();
@@ -389,12 +406,12 @@
     let init = { cloud: false, user: null };
     try { init = await store.init(config); } catch (e) { /* felhő nélkül: bemutató mód */ }
     if (init.cloud && store.isRecovery()) { authScreen("ujjelszo"); return; }
+    const qs = new URLSearchParams(location.search), toReg = qs.has("regisztracio") || (evIntent() && !ls.get(KNOWN));
     if (init.user) return launch(store.userInfo());
-    const qs = new URLSearchParams(location.search);
     if (qs.has("bemutato")) { sessionStorage.setItem(DEMO_CHOSEN, "1"); history.replaceState(null, "", location.pathname + location.hash); }
     if (membersOnly() && init.cloud) { authScreen(qs.get("regisztracio") != null ? "regisztracio" : "belepes"); return; }
     if (!init.cloud || sessionStorage.getItem(DEMO_CHOSEN)) return launch(null);
     if (init.linkError) { authScreen("belepes", "Ez a link már lejárt, vagy már felhasználták. Kérj egy újat: írd be az e-mail-címed, és nyomd meg a „Belépő link e-mailben” gombot."); return; }
-    authScreen(qs.get("regisztracio") != null ? "regisztracio" : "belepes");
+    authScreen(toReg ? "regisztracio" : "belepes");
   })();
 })();

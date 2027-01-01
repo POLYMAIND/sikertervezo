@@ -40,6 +40,10 @@
     {
       "source": "/naptar/:name.ics",
       "destination": "/api/ical"
+    },
+    {
+      "source": "/evterv",
+      "destination": "/app"
     }
   ],
   "redirects": [
@@ -80,13 +84,53 @@
       "permanent": false
     },
     {
-      "source": "/evterv",
-      "destination": "/app?regisztracio&evterv",
+      "source": "/bemutato",
+      "destination": "/app?bemutato",
       "permanent": false
     },
     {
-      "source": "/bemutato",
-      "destination": "/app?bemutato",
+      "source": "/evterv/",
+      "destination": "/evterv",
+      "permanent": false
+    },
+    {
+      "source": "/evterv:jel([^a-zA-Z0-9]+)",
+      "destination": "/evterv",
+      "permanent": false
+    },
+    {
+      "source": "/EVTERV",
+      "destination": "/evterv",
+      "permanent": false
+    },
+    {
+      "source": "/Evterv",
+      "destination": "/evterv",
+      "permanent": false
+    },
+    {
+      "source": "/%C3%A9vterv",
+      "destination": "/evterv",
+      "permanent": false
+    },
+    {
+      "source": "/%C3%89vterv",
+      "destination": "/evterv",
+      "permanent": false
+    },
+    {
+      "source": "/%C3%89VTERV",
+      "destination": "/evterv",
+      "permanent": false
+    },
+    {
+      "source": "/evtervezo",
+      "destination": "/evterv",
+      "permanent": false
+    },
+    {
+      "source": "/%C3%A9vtervez%C5%91",
+      "destination": "/evterv",
       "permanent": false
     }
   ],
