@@ -283,7 +283,7 @@ module.exports = async function handler(req, res) {
       return L.send(res, 200, { ok: true });
     }
     if (action === "audit") {
-      const rows = await safe(L.sb("sikertervezo_audit?select=at,actor_email,action,target,detail&order=at.desc&limit=100"), null);
+      const rows = await safe(L.sb("sikertervezo_audit?action=not.like.evterv.*&select=at,actor_email,action,target,detail&order=at.desc&limit=100"), null);
       return L.send(res, 200, { ok: true, audit: rows || [], missing: rows === null });
     }
     return L.send(res, 400, { error: "bad_action" });

@@ -40,11 +40,13 @@ public/                 statikus frontend (build nélkül, vanilla JS)
   js/store.js           Supabase Auth + terv-mentés (verzió-ellenőrzéssel), bemutató módban localStorage
   js/polyos.js          PolyOS-modulkatalógus, upsell-linkek, átküldés (a saját /api-nkon át)
   js/app.js             a tervező: nézetek és események
+  js/evterv.js          Évtervező: kérdések, számolás, a Claude-nak szánt szöveg, beírás a Tervekbe (böngésző + api)
   js/boot.js            indítás, belépés, regisztráció, elfelejtett jelszó
 api/                    Vercel serverless függvények
   config.js             GET  márka + csomag + nyilvános beállítások
   brand.js              GET/PUT white label márka mentése (csak márka-admin)
   polyos.js             POST status / connect / disconnect / push
+  evterv.js             POST éves terv Claude-dal (Évtervező); keret: ingyen 1, Pro havi 5, közös plafon EVTERV_MONTHLY_MAX
   polyos-callback.js    GET  a PolyOS-engedélyezés visszahívása
 supabase/migrations/    adatbázis-séma (RLS)
 brands/                 kitalált minta-márkák (valós ügyfél-arculat NEM kerül a repóba)
