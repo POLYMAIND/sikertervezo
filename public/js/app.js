@@ -1130,10 +1130,10 @@ function vTervek(){
   // a felsőbb szintek céljai (amire ez a szint épül)
   const up=chain.map(x=>{const g=plPeek(y,x).goals;return g.length?`<div class="plup"><span class="lab2">${esc(plLabel(x,y))} céljai</span><ul>${g.map(t=>`<li class="${t.done?"done":""}"><span class="t">${esc(t.t)}</span>${plKidStat(y,x,t.id)}</li>`).join("")}</ul></div>`:""}).join("");
   const parentGoals=chain.length?chain.slice().reverse().flatMap(x=>plPeek(y,x).goals.map(t=>[t.id,plLabel(x,y)+": "+t.t])):[];
-  const goalRow=t=>{const par=t.pid?parentGoals.find(z=>z[0]===t.pid):null;return `<div class="li ${t.done?"done":""}"><button class="cbx" data-act="pldone" data-id="${t.id}" aria-pressed="${!!t.done}" aria-label="Teljesítve">${t.done?"✓":""}</button><div class="grow"><input type="text" class="plin t" data-plt="${t.id}" value="${esc(t.t)}" aria-label="Cél" maxlength="200">${par?`<div class="s">↳ ${esc(par[1])}</div>`:""}${plKidStat(y,k,t.id)}</div>${parentGoals.length?`<label class="dsel"><span class="sr">Melyik nagyobb célhoz tartozik?</span><select data-plpid="${t.id}" aria-label="Melyik nagyobb célhoz tartozik?"><option value="">– nagyobb cél –</option>${parentGoals.map(([id,l])=>`<option value="${id}" ${t.pid===id?"selected":""}>${esc(l.length>60?l.slice(0,60)+"…":l)}</option>`).join("")}</select></label>`:""}<button class="iconbtn" data-act="pldel" data-id="${t.id}" aria-label="Cél törlése">×</button></div>`};
+  const goalRow=t=>{const par=t.pid?parentGoals.find(z=>z[0]===t.pid):null;return `<div class="li ${t.done?"done":""}"><button class="cbx" data-act="pldone" data-id="${t.id}" aria-pressed="${!!t.done}" aria-label="Teljesítve">${t.done?"✓":""}</button><div class="grow"><textarea class="plin t" data-plt="${t.id}" rows="1" aria-label="Cél" maxlength="200">${esc(t.t)}</textarea>${par?`<div class="s plpar">↳ ${esc(par[1])}</div>`:""}${plKidStat(y,k,t.id)}</div>${parentGoals.length?`<label class="dsel"><span class="sr">Melyik nagyobb célhoz tartozik?</span><select data-plpid="${t.id}" aria-label="Melyik nagyobb célhoz tartozik?"><option value="">– nagyobb cél –</option>${parentGoals.map(([id,l])=>`<option value="${id}" ${t.pid===id?"selected":""}>${esc(l.length>60?l.slice(0,60)+"…":l)}</option>`).join("")}</select></label>`:""}<button class="iconbtn" data-act="pldel" data-id="${t.id}" aria-label="Cél törlése">×</button></div>`};
   const kidCards=kids.map(x=>{const g=plPeek(y,x).goals,dn=g.filter(t=>t.done).length;return `<button class="card plkid" data-act="plgo" data-k="${x}"><span class="eyebrow">${esc(plSub(x))}</span><span class="plk-t">${esc(plLabel(x,y))}</span><span class="muted" style="font-size:13px">${g.length?`${dn} / ${g.length} cél teljesítve`:"Még nincs célja"}</span>${g.length?`<span class="prog"><i style="width:${g.length?dn/g.length*100:0}%"></i></span><span class="plk-g">${g.slice(0,3).map(t=>`<span class="${t.done?"done":""}">${esc(t.t)}</span>`).join("")}${g.length>3?`<span class="muted">+${g.length-3}</span>`:""}</span>`:""}</button>`}).join("");
   const yearNav=`<span class="row" style="gap:6px;flex-wrap:nowrap"><button class="iconbtn" data-act="ply" data-d="-1" aria-label="Előző év">‹</button><button class="btn ghost small" data-act="plnow">Most</button><button class="iconbtn" data-act="ply" data-d="1" aria-label="Következő év">›</button></span>`;
-  return head("Tervek","Éves, féléves, negyedéves és havi terv egy helyen",yearNav)+crumbs+`
+  return head("Tervek","Éves, féléves, negyedéves és havi terv egy helyen",yearNav)+crumbs+evCard(y,k)+`
   <div class="grid plgrid">
     <div class="card stack" style="gap:14px"><div><span class="eyebrow">${esc(plSub(k))}</span><h2 style="margin:6px 0 0">${esc(plLabel(k,y))}${k!=="y"?` <em>${y}</em>`:""}</h2></div>
       <div class="list">${P.goals.map(goalRow).join("")||`<div class="empty">${k==="y"?"Mit szeretnél elérni ebben az évben? Írd be az első célodat.":"Bontsd le ide a nagyobb célokat: mi teljesüljön ebben az időszakban?"}</div>`}</div>
@@ -1143,6 +1143,124 @@ function vTervek(){
   </div>
   ${kids.length?`<div><div class="eyebrow" style="margin-bottom:10px">Lebontás: ${k==="y"?"félévek":k[0]==="h"?"negyedévek":"hónapok"}</div><div class="grid plkids" style="grid-template-columns:repeat(${kids.length},minmax(0,1fr))">${kidCards}</div></div>`:""}`;
 }
+/* ---------- Évtervező: kikérdezés → számok → terv → beírás a Tervekbe ----------
+   S.evterv[év] = {a: válaszok, i: hol tart, plan, at, rid, applied}. A logika: js/evterv.js, a Claude-hívás: api/evterv.js. */
+const EV=ST.evterv;
+const evYear=()=>Math.max(ui.planY||TODAY.getFullYear(),TODAY.getFullYear());
+const evPeek=y=>(S.evterv||{})[y]||null;
+function evOf(y){S.evterv=S.evterv||{};return S.evterv[y]||(S.evterv[y]={a:{offers:[{t:"g"}],off:[],dates:[],ck:{}},i:0})}
+// a visszakérdezések az első megjelenésükkor rögzülnek, hogy válaszadás közben ne ugráljanak
+function evSteps(z){return EV.STEPS.concat((z.cks||[]).map(c=>({k:"ck",c})))}
+function evCard(y,k){
+  if(y<TODAY.getFullYear())return "";const e=evPeek(y),m=k[0]==="m"?+k.slice(1):0;
+  if(m){const P=plPeek(y,k),cur=y===TODAY.getFullYear()?TODAY.getMonth()+1:0;if(!P.goals.length||m>cur)return "";
+    return `<div class="card mzstart"><span class="ic" aria-hidden="true">${nicon("ertekelesek")}</span><div class="grow"><b>Havi visszanézés</b><span class="s">Mi készült el, mi csúszott, mi változott? Ebből íródik át a következő hónap.</span></div><button class="btn" data-act="evrev" data-m="${m}">Megnézem</button></div>`}
+  if(k!=="y")return "";
+  const on=e&&(e.i||EV.str(e.a.q1)),n=e&&EV.ready(e.a)?EV.econ(e.a,y,T):null;
+  return `<div class="card mzstart"><span class="ic" aria-hidden="true">${nicon("tervek")}</span><div class="grow"><b>Évtervező</b><span class="s">${e&&e.applied?`A ${y}. évi terved le van bontva negyedévre, hónapra és hétre.${n&&n.pm?` Havonta kb. ${n.pm} vevő kell hozzá.`:""}`:e&&e.plan?"Elkészült a terved, de még nincs beírva a Tervekbe.":on?"Félbehagytad a kérdéseket. Onnan folytathatod, ahol abbahagytad.":"Nyolc lépésben végigkérdez, kiszámolja, hány vevő kell a pénzedhez, és hetekre bontja az első 90 napot."}</span></div><button class="btn" data-act="evopen">${e&&e.plan?"Megnyitom":on?"Folytatom":"Megtervezem az évem"}</button></div>`;
+}
+function evOpen(){const y=evYear(),e=evOf(y);ui.ev={y,i:Math.min(e.i||0,EV.STEPS.length-1),cks:[],pg:e.plan?"plan":"q",st:null,err:""};evRender();evStatus()}
+function evStatus(){const z=ui.ev;if(DEMO||!ctx.evterv||!z)return;const done=r=>{z.st=r;if(ui.ev===z&&z.pg==="num")evRender()};ctx.evterv({action:"status"}).then(done,()=>done({ready:false,left:0}))}
+function evClose(){const el=$("#evquiz");if(el)el.remove();ui.ev=null;document.body.classList.remove("ob-open");render()}
+const evIn=(p,v,ex,o)=>`<input type="${(o&&o.type)||"text"}" ${o&&o.num?'inputmode="decimal"':""} data-ev="${p}" value="${esc(v||"")}" placeholder="${esc(ex||"")}" maxlength="${o&&o.num?20:120}"${o&&o.type==="date"?` min="${ui.ev.y}-01-01" max="${ui.ev.y}-12-31"`:""}${o&&o.al?` aria-label="${esc(o.al)}"`:""} autocomplete="off">`;
+const evNum=(p,l,v,ex,u)=>`<label class="f">${esc(l)}<span class="evnum">${evIn(p,v,ex,{num:1})}<i>${u}</i></span></label>`;
+function evLive(o){if(!o||o.keep==null)return `<span class="muted">Az ár és a létszám után kiszámoljuk, mennyi marad nálad.</span>`;
+  return `<b class="${o.keep<=0?"bad":""}">${EV.ft(o.keep)}</b> marad nálad egy ${o.g?"alkalmon":"darabon"}${o.hr!=null?`, óránként ${EV.ft(o.hr)}`:""}.${o.be?` ${o.be} főtől hoz pénzt.`:""}${o.full&&o.full>o.keep?` Telt házzal ${EV.ft(o.full)}.`:""}${o.noCost?" Költség nélkül számolva.":""}`}
+const evOne=o=>EV.offers({offers:[Object.assign({},o,{n:o.n||"x"})]})[0];
+function evOffer(o,i,n){const g=o.t!=="e",p=k=>`offers.${i}.${k}`;
+  return `<div class="mz-branch evoff"><div class="row" style="gap:8px;flex-wrap:nowrap">${evIn(p("n"),o.n,g?"Pl. Kezdő korongozó tanfolyam":"Pl. Egyedi megrendelés",{al:"Mi a neve?"})}${n>1?`<button type="button" class="iconbtn" data-act="evdel" data-l="offers" data-i="${i}" aria-label="Törlés">×</button>`:""}</div>
+  <div class="row evseg" role="group" aria-label="Hogyan adod el?"><button type="button" class="chip" data-act="evtype" data-i="${i}" data-k="g" aria-pressed="${g}">Csoportnak</button><button type="button" class="chip" data-act="evtype" data-i="${i}" data-k="e" aria-pressed="${!g}">Egyesével</button></div>
+  <div class="evgrid">${g?evNum(p("p"),"Ár egy embernek",o.p,"24 000","Ft")+evNum(p("avg"),"Hányan szoktak jönni?",o.avg,"7","fő")+evNum(p("cap"),"Hányan férnek be?",o.cap,"8","fő")+evNum(p("fix"),"Egy alkalom költsége (terem, hirdetés)",o.fix,"20 000","Ft")+evNum(p("v"),"Költség fejenként (anyag, étel)",o.v,"3 000","Ft")+evNum(p("h"),"Órád egy alkalomra, előkészülettel",o.h,"6","óra")+evNum(p("ly"),"Tavaly hány alkalom volt?",o.ly,"22","db")
+    :evNum(p("p"),"Ár",o.p,"45 000","Ft")+evNum(p("v"),"Költséged egy darabra",o.v,"9 000","Ft")+evNum(p("h"),"Órád egy darabra",o.h,"10","óra")+evNum(p("ly"),"Tavaly hányat adtál el?",o.ly,"14","db")}</div>
+  <p class="ob-note" data-evlive="${i}" aria-live="polite">${evLive(evOne(o))}</p></div>`}
+function evBody(s,a){
+  if(s.k==="ck"){const c=s.c,v=((a.ck||{})[c.id]||{}).a||"";return `<div class="eyebrow">Itt visszakérdezünk</div><h2>${esc(c.t)}</h2><p class="ob-note">${esc(c.why)}</p><textarea data-evck="${c.id}" rows="3" placeholder="Írd le a saját szavaiddal…">${esc(v)}</textarea>${c.go?`<button type="button" class="btn ghost small" data-act="evgo" data-k="${c.go}" style="align-self:flex-start">Kijavítom a számokat</button>`:""}`}
+  let h=`<h2>${esc(s.t)}</h2>${s.lead?`<p class="lead">${esc(s.lead)}</p>`:""}`;
+  h+=(s.f||[]).map(([k,l,ex])=>l?`<label class="f">${esc(l)}<textarea data-ev="${k}" rows="2" maxlength="1200" placeholder="Pl. ${esc(ex)}">${esc(a[k]||"")}</textarea></label>`:`<textarea data-ev="${k}" rows="3" maxlength="1200" aria-label="${esc(s.t)}" placeholder="Pl. ${esc(ex)}">${esc(a[k]||"")}</textarea>`).join("");
+  h+=(s.n||[]).map(([k,l,ex,u])=>evNum(k,l,a[k],ex,u)).join("");
+  if(s.k==="offers")h+=(a.offers||[]).map((o,i,L)=>evOffer(o,i,L.length)).join("")+((a.offers||[]).length<8?'<button type="button" class="btn ghost small" data-act="evadd" data-l="offers" style="align-self:flex-start">+ Még egy</button>':"");
+  if(s.k==="ido")h+=`<div class="f">Mikor nem dolgozol?${(a.off||[]).map((e,i)=>`<div class="evrow">${evIn(`off.${i}.t`,e.t,"Nyaralás",{al:"Mi ez?"})}${evIn(`off.${i}.a`,e.a,"",{type:"date",al:"Mettől"})}${evIn(`off.${i}.b`,e.b,"",{type:"date",al:"Meddig"})}<button type="button" class="iconbtn" data-act="evdel" data-l="off" data-i="${i}" aria-label="Törlés">×</button></div>`).join("")}<button type="button" class="chip" data-act="evadd" data-l="off" style="align-self:flex-start">+ Szabadság</button></div>
+    <div class="f">Milyen fix dátumaid vannak?${(a.dates||[]).map((e,i)=>`<div class="evrow two">${evIn(`dates.${i}.t`,e.t,"Nyílt nap",{al:"Mi lesz?"})}${evIn(`dates.${i}.d`,e.d,"",{type:"date",al:"Mikor"})}<button type="button" class="iconbtn" data-act="evdel" data-l="dates" data-i="${i}" aria-label="Törlés">×</button></div>`).join("")}<button type="button" class="chip" data-act="evadd" data-l="dates" style="align-self:flex-start">+ Dátum</button></div><p class="muted" style="margin:0;font-size:12.5px">A hétvégéket és a munkaszüneti napokat nem kell beírnod, azokkal számolunk.</p>`;
+  return h+(s.hint?`<p class="ob-note">${esc(s.hint)}</p>`:"");
+}
+// hiányzik-e kötelező válasz ennél a lépésnél
+function evNeed(s,a){if(s.k==="ido"){const h=EV.num(a.hpw);return !(h>0&&h<=80)}return (s.f||[]).some(f=>f[3]&&!EV.str(a[f[0]]))}
+function evKpis(y,a){const E=EV.econ(a,y,T),H=EV.hours(a,y,T),k=(v,l)=>`<div class="evk"><b>${v}</b><span>${l}</span></div>`;
+  return `<div class="evks">${E.pm?k(E.pm+" fő","ennyi vevő kell havonta"):""}${E.leads?k(E.leads+" fő","ennyi új érdeklődő kell hozzá havonta"):""}${E.target?k(EV.ft(E.target/E.M),"ennyinek kell megmaradnia havonta a fix költségeidre és neked"):""}${k(H.total+" óra",`ennyi időd van a célodra, ebből ${H.budget} megy a tervbe`)}</div>`}
+function evNumbers(y,a){const E=EV.econ(a,y,T);
+  return `${evKpis(y,a)}${E.O.map(o=>`<div class="mz-branch"><b>${esc(o.n)}</b><span style="font-size:14px">${evLive(o)}</span></div>`).join("")}
+  ${E.mix.length?`<p class="ob-note">${E.basis==="ly"?E.ratio>1.02?`A célodhoz a tavalyi forgalmad ${EV.dec(E.ratio)}-szerese kell:`:"A tavalyi forgalmad elég a célodhoz:":"Ha csak ebből élnél, ennyi kell:"} ${esc(E.mix.map(x=>`${x.n} ${EV.unit(x.o)} ${x.o.n}`).join(", "))}.${E.hours?` Ez ${EV.dec(E.hours)} óra munka az ügyfelekkel.`:""}</p>`:""}
+  <p class="muted" style="margin:0;font-size:12.5px">Az adó nincs levonva. Becslés a te számaidból, nem könyvelői kimutatás.</p>`}
+// milyen úton készüljön a terv
+function evMake(z){
+  const st=z.st,own=`<div class="mz-branch"><b>A saját Claude-oddal</b><span class="muted" style="font-size:13.5px">Kimásolod a kész szöveget, beilleszted Claude-ba, a kapott tervet pedig visszahozod ide.</span><div class="row" style="gap:8px"><button type="button" class="btn small ghost" data-act="evcopy">Szöveg másolása</button><button type="button" class="btn small ghost" data-act="evback">Visszahozom a tervet</button></div>${z.back?`<textarea id="evpaste" rows="5" placeholder="Illeszd be ide Claude teljes válaszát" aria-label="Claude válasza"></textarea><button type="button" class="btn small" data-act="evpaste" style="align-self:flex-start">Beolvasom</button>`:""}</div>`;
+  const box=(txt,btn)=>`<div class="mz-branch"><b>Claude-dal, itt helyben</b><span class="muted" style="font-size:13.5px">${txt}</span>${btn||""}</div>`;
+  const ai=DEMO?box("A bemutatóban nem érhető el. Ingyenes fiókkal egy tervet kérhetsz.",'<button type="button" class="btn small" data-act="signup" style="align-self:flex-start">Regisztrálok</button>')
+    :st===null?'<p class="muted" style="margin:0">Megnézzük, kérhetsz-e tervet Claude-tól…</p>'
+    :!st.ready?""
+    :st.left>0?`<div class="mz-branch evai"><b>Claude-dal, itt helyben</b><span class="muted" style="font-size:13.5px">A válaszaidra és a számaidra szabott terv. ${st.plan==="pro"?`Ebben a hónapban még ${st.left} tervet kérhetsz.`:"Egy terv ingyenes."} A gombbal elfogadod, hogy az Évtervezőben megadott válaszaidat elküldjük Claude-nak (Anthropic, USA), csak a terv elkészítéséhez.</span><button type="button" class="btn" data-act="evai" style="align-self:flex-start">Kérem a tervemet</button></div>`
+    :st.plan!=="pro"?box(`Az ingyenes tervedet már megkaptad.${NOBUY?"":" Pro csomagban havonta öt új tervet kérhetsz."}`,proCta())
+    :box("Ebben a hónapban már elfogyott az öt terved. A jövő hónap elsején újra kérhetsz.");
+  return `${z.err?`<div class="status" role="alert">${esc(z.err)}</div>`:""}<h3>Hogyan készüljön a terved?</h3>${ai}${own}<div class="mz-branch"><b>Vázlat azonnal</b><span class="muted" style="font-size:13.5px">A számaidból, általános lépésekkel. Utána mindent átírhatsz.</span><button type="button" class="btn small ghost" data-act="evdraft" style="align-self:flex-start">Kérek egy vázlatot</button></div>`}
+const evP=(p,v,al)=>`<textarea class="mz-lt" data-evp="${p}" rows="1" maxlength="400" aria-label="${esc(al)}">${esc(v||"")}</textarea>`;
+function evPlan(y,e){const P=e.plan,a=e.a,H=EV.hours(a,y,T),h=EV.planHours(P),pc=H.total?Math.round(h/H.total*100):0;
+  return `<h2>A ${y}. évi terved</h2><p class="lead">Bármelyik mezőt átírhatod. Ha jó, beírjuk a Tervekbe és a heti teendőidbe.</p>
+  <div class="mz-branch"><span class="eyebrow">Az egy dolog december 31-ig</span>${evP("goal.t",P.goal.t,"Fő cél")}<span class="lab2">Megvan, ha</span>${evP("goal.proof",P.goal.proof,"Miből látod, hogy megvan")}</div>
+  ${P.weeks[0]?`<div class="mz-branch evai"><span class="eyebrow">Az első lépés, még ezen a héten · ${P.weeks[0].min||30} perc</span>${evP("weeks.0.t",P.weeks[0].t,"Első lépés")}</div>`:""}
+  ${P.notes.length?`<div class="ob-note"><b>Amit a számaid mutatnak</b><ul class="evul">${P.notes.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}
+  ${evKpis(y,a)}
+  <div><div class="row between" style="font-size:13px"><span>Ennyit tölt ki a terv az idődből</span><b>${pc}%</b></div><span class="prog"><i style="width:${Math.min(100,pc)}%"></i></span><span class="muted" style="font-size:12.5px">${EV.dec(h)} óra a ${H.total} órából. 70 százalék fölé nem tervezünk, a többi a csúszásé.</span></div>
+  ${P.sides.length?`<h3>Mellékcélok</h3>${P.sides.map((x,i)=>evP("sides."+i,x,"Mellékcél")).join("")}`:""}
+  ${P.quarters.length?`<h3>Negyedévek</h3>${P.quarters.map((x,i)=>`<div class="mz-branch"><span class="eyebrow">${x.q}. negyedév</span>${evP(`quarters.${i}.focus`,x.focus,"Fókusz")}<span class="lab2">Eredmény</span>${evP(`quarters.${i}.result`,x.result,"Eredmény")}</div>`).join("")}`:""}
+  <h3>Hónapról hónapra</h3><div class="evmonths">${P.months.map((x,i)=>`<div class="mz-branch"><span class="eyebrow">${cap(MONTHS[x.m-1])}${x.hours?` · ${EV.dec(x.hours)} óra`:""}</span>${evP(`months.${i}.t`,x.t,"A hónap fontos dolga")}${x.detail?`<span class="muted" style="font-size:13px">${esc(x.detail)}</span>`:""}</div>`).join("")}</div>
+  ${P.weeks.length>1?`<h3>Az első 90 nap</h3>${P.weeks.slice(1).map((x,i)=>`<div class="evweek"><span class="muted">${fmtDate(x.w)}</span>${evP(`weeks.${i+1}.t`,x.t,"Heti lépés")}</div>`).join("")}`:""}
+  ${P.no.length?`<h3>Nem idén</h3><ul class="evul">${P.no.map(x=>`<li><b>${esc(x.t)}</b>${x.why?`<br><span class="muted">${esc(x.why)}</span>`:""}</li>`).join("")}</ul>`:""}
+  ${P.risks.length?`<h3>Ami közbejöhet</h3><ul class="evul">${P.risks.map(x=>`<li><b>${esc(x.r)}</b><br><span class="muted">${esc(x.d)}</span></li>`).join("")}</ul>`:""}
+  ${P.cut?`<p class="ob-note"><b>Ha borul a terv, ezt húzd ki elsőnek:</b> ${esc(P.cut.t)}${P.cut.why?` (${esc(P.cut.why)})`:""}</p>`:""}
+  <div class="row" style="gap:8px"><button type="button" class="btn ghost small" data-act="evcopy">Másolás a saját Claude-omba</button><button type="button" class="btn ghost small" data-act="evmd">Letöltés fájlban</button><button type="button" class="btn ghost small" data-act="evredo">Új tervet kérek</button></div>`}
+function evPanel(){let el=$("#evquiz");if(!el){el=document.createElement("div");el.id="evquiz";document.body.appendChild(el);document.body.classList.add("ob-open")}return el}
+function evRender(){
+  const z=ui.ev;if(!z)return;const e=evOf(z.y),a=e.a,el=evPanel();
+  const wrap=(pc,cnt,body,nav)=>{el.innerHTML=`<div class="ob" role="dialog" aria-modal="true" aria-label="Évtervező"><div class="ob-top"><div class="ob-prog"><i style="width:${pc}%"></i></div><span class="ob-count">${cnt}</span><button type="button" class="nc-skip" data-act="evclose">Bezárás</button></div><form class="ob-body" data-form="ev">${body}</form>${nav?`<div class="ob-nav">${nav}</div>`:""}</div>`};
+  if(z.pg==="busy"){wrap(100,"Tervezés",`<h2>Claude most tervezi az évedet</h2><p class="lead">Ez egy-három perc. Hagyd nyitva ezt az oldalt, és ne zárd le a telefonodat.</p><div class="spinner" role="status" aria-label="Tervezés"></div><h3>Addig is, a számaid</h3>${evNumbers(z.y,a)}`);return}
+  if(z.pg==="num"){wrap(100,"Számok","<h2>Ennyi kell hozzá</h2>"+evNumbers(z.y,a)+evMake(z),`<button type="button" class="btn ghost" data-act="evqs">Vissza a kérdésekhez</button>${e.plan?'<button type="button" class="btn" data-act="evshow">A mostani tervem</button>':""}`);return}
+  if(z.pg==="plan"){wrap(100,"Terv",evPlan(z.y,e),`<button type="button" class="btn ghost" data-act="evqs">Kérdések</button><button type="button" class="btn" data-act="evapply">${e.applied?"Újra beírom a Tervekbe":"Beírom a Tervekbe"}</button>`);evGrow();return}
+  if(z.pg==="done"){const w=e.plan.weeks[0];wrap(100,"Kész",`<h2>Kész, benne van a Tervekben</h2><p class="lead">A céljaid a Tervek oldalon vannak évre, negyedévre és hónapra bontva. A heti lépéseket a Naptár heti nézetében pipálhatod ki.</p>${w?`<div class="mz-branch evai"><span class="eyebrow">Ezzel kezdd, még ezen a héten</span><b>${esc(w.t)}</b><span class="muted" style="font-size:13px">${w.min||30} perc</span></div>`:""}<div class="mz-branch"><b>Vidd tovább a saját Claude-oddal</b><span class="muted" style="font-size:13.5px">A kimásolt szövegben benne van a terved és a számaid. Illeszd be egy új beszélgetésbe, és segít végigvinni.</span><div class="row" style="gap:8px"><button type="button" class="btn small" data-act="evcopy">Másolás</button><button type="button" class="btn small ghost" data-act="evmd">Letöltés fájlban</button></div></div>`,'<span></span><button type="button" class="btn" data-act="evclose">Megnézem a Terveket</button>');return}
+  const L=evSteps(z);z.i=Math.min(z.i,L.length-1);const s=L[z.i];
+  wrap(Math.round((z.i+1)/L.length*100),`${z.i+1} / ${L.length}`,evBody(s,a),`${z.i?'<button type="button" class="btn ghost" data-act="evprev">Vissza</button>':"<span></span>"}<button type="button" class="btn" data-act="evnext" ${evNeed(s,a)?"disabled":""}>${z.asked&&z.i===L.length-1?"Mutasd a számokat":"Tovább"}</button>`);
+  const f=el.querySelector(".ob-body textarea,.ob-body input");if(f&&!matchMedia("(max-width:860px)").matches)f.focus();
+}
+const evFit=t=>{t.style.height="auto";t.style.height=t.scrollHeight+2+"px"};
+function evGrow(){document.querySelectorAll("#evquiz .mz-lt").forEach(evFit)}
+function evTop(){evRender();const b=$("#evquiz .ob-body");if(b)b.scrollTop=0}
+function evNext(){const z=ui.ev,e=evOf(z.y);if(evNeed(evSteps(z)[z.i],e.a))return;
+  // az utolsó kérdés után egyszer nézzük meg, mire kell visszakérdezni
+  if(z.i===EV.STEPS.length-1&&!z.asked){z.asked=1;z.cks=EV.checks(e.a,z.y,T)}
+  if(z.i<evSteps(z).length-1){z.i++;e.i=Math.min(z.i,EV.STEPS.length-1);save();evTop();return}
+  z.pg="num";z.err="";save();evTop();if(!z.st)evStatus()}
+function evInput(t){const z=ui.ev;if(!z)return;const e=evOf(z.y);
+  if(t.dataset.evck){const c=z.cks.find(x=>x.id===t.dataset.evck);e.a.ck=e.a.ck||{};e.a.ck[t.dataset.evck]={q:c?c.t:"",a:t.value};save();return}
+  if(t.dataset.evp){const k=t.dataset.evp.split(".");let o=e.plan;while(k.length>1)o=o[k.shift()];o[k[0]]=t.value;save();evFit(t);return}
+  const k=t.dataset.ev.split(".");if(k.length===1)e.a[k[0]]=t.value;else{const o=(e.a[k[0]]||[])[+k[1]];if(o)o[k[2]]=t.value}save();
+  if(k[0]==="offers"){const n=document.querySelector(`#evquiz [data-evlive="${k[1]}"]`);if(n)n.innerHTML=evLive(evOne(e.a.offers[+k[1]]))}
+  const nb=document.querySelector('#evquiz [data-act="evnext"]');if(nb)nb.disabled=evNeed(evSteps(z)[z.i],e.a)}
+const EV_ERR={not_configured:"Claude most nem érhető el itt. A másik két úton most is elkészül a terved.",full:"Ebben a hónapban elfogyott a közös keret. A saját Claude-oddal most is elkészül a terved.",limit_free:"Az ingyenes tervedet már megkaptad.",limit_month:"Ebben a hónapban már elfogyott az öt terved.",refused:"Claude ezt nem vállalta. Fogalmazd át a válaszaidat, és próbáld újra.",unconfirmed:"Előbb erősítsd meg az e-mail-címedet a levélben kapott linkkel.",tries:"Ezt a tervet már kétszer elindítottad. Próbáld a saját Claude-oddal, vagy kérj vázlatot.",busy:"Már fut egy tervezésed. Várj pár percet."};
+async function evAi(){const z=ui.ev,y=z.y,e=evOf(y),a=EV.clean(e.a);if(z.pg==="busy")return;e.rid=e.rid||"ev-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8);z.pg="busy";z.err="";save();evTop();
+  try{const r=await ctx.evterv({action:"plan",a,year:y,today:T,rid:e.rid});if(!r.ok)throw new Error(r.error||"failed");
+    const P=EV.normalize(r.plan,a,y,T);if(!P)throw new Error("failed");const c=evOf(y);c.plan=P;c.at=T;delete c.rid;save();z.st=null;z.pg="plan"}
+  catch(err){z.pg="num";z.err=EV_ERR[err.message]||"Nem sikerült befejezni a tervet. A válaszaid megmaradtak, próbáld újra.";z.st=null}
+  if(ui.ev===z){evTop();evStatus()}else if(z.pg==="plan")toast("Elkészült az éves terved, a Tervek oldalon megnyithatod.")}
+function evCopy(){const z=ui.ev,e=evOf(z.y),t=EV.carry(EV.clean(e.a),z.y,T,z.pg==="num"?null:e.plan),ok=()=>toast("Kimásolva. Illeszd be Claude-ba.");
+  const fb=()=>{const x=document.createElement("textarea");x.value=t;x.style.cssText="position:fixed;opacity:0";document.body.appendChild(x);x.select();let d=false;try{d=document.execCommand("copy")}catch(err){}x.remove();d?ok():dlFile("evterv-claude.txt",t,"text/plain;charset=utf-8")};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,fb);else fb()}
+// havi visszanézés: minden nyitott célról döntés
+function evRevOpen(m){ui.ev=null;ui.evr={y:ui.planY||TODAY.getFullYear(),m,d:{},ch:""};evRevRender()}
+function evRevRender(){const r=ui.evr;if(!r)return;const el=evPanel();
+  const G=plPeek(r.y,"m"+pad(r.m)).goals,open=G.filter(g=>!g.done),O=[["kesz","Elkészült"],["jovo","Jövő hónapra"],["kisebb","Kisebb lesz"],["atad","Átadom"],["nem","Nem idén"]];
+  el.innerHTML=`<div class="ob" role="dialog" aria-modal="true" aria-label="Havi visszanézés"><div class="ob-top"><b style="flex:1">${cap(MONTHS[r.m-1])}</b><button type="button" class="nc-skip" data-act="evrclose">Bezárás</button></div><form class="ob-body" data-form="ev"><h2>${open.length?"Mi lett ezekkel?":"Ez a hónap megvan"}</h2>${G.length-open.length?`<p class="lead">${G.length-open.length} célod már kész ebben a hónapban.</p>`:""}
+  ${open.map(g=>{const x=r.d[g.id]||{},no=!EV.canSlip(g);return `<div class="mz-branch"><b>${esc(g.t)}</b>${no?'<span class="muted" style="font-size:13px">Ez már kétszer csúszott. Most dönts: kisebb lesz, átadod, vagy idén elengeded.</span>':""}<div class="row evseg">${O.filter(o=>!(no&&o[0]==="jovo")).map(([k,l])=>`<button type="button" class="chip" data-act="evrpick" data-id="${g.id}" data-k="${k}" aria-pressed="${x.d===k}">${l}</button>`).join("")}</div>${x.d==="kisebb"||x.d==="atad"?`<input type="text" data-evr="${g.id}" value="${esc(x.t||"")}" maxlength="200" placeholder="${x.d==="kisebb"?"Mi a kisebb változata?":"Kinek adod át?"}" aria-label="${x.d==="kisebb"?"Kisebb változat":"Kinek adod át?"}">`:""}</div>`}).join("")}
+  <label class="f">Mi változott?<textarea data-evr="ch" rows="2" maxlength="600" placeholder="Kevesebb időm lesz, mert…">${esc(r.ch)}</textarea></label></form><div class="ob-nav"><span></span><button type="button" class="btn" data-act="evrsave" ${open.some(g=>!r.d[g.id])?"disabled":""}>Átírom a következő hónapot</button></div></div>`}
+function evRevClose(){const el=$("#evquiz");if(el)el.remove();ui.evr=null;document.body.classList.remove("ob-open");render()}
 function plKidStat(y,k,id){const ks=PL_KIDS[k]||[];let all=[];const walk=x=>{plPeek(y,x).goals.forEach(t=>{if(t.pid===id)all.push(t)});(PL_KIDS[x]||[]).forEach(walk)};ks.forEach(walk);
   return all.length?`<div class="s">Lebontva: ${all.filter(t=>t.done).length} / ${all.length} részcél kész</div>`:""}
 function planReport(){const P=S.plans||{};return Object.keys(P).sort().map(y=>{const keys=["y","h1","q1","m01","m02","m03","q2","m04","m05","m06","h2","q3","m07","m08","m09","q4","m10","m11","m12"];
@@ -2228,7 +2346,7 @@ const RENDER={tervek:vTervek,notesz:vNotesz,ma:vMa,markam:vMarkam,admin:vAdmin,e
 function render(){
   const y=window.scrollY;
   $("#view").innerHTML=demoCta()+(!PRO&&PRO_VIEWS.includes(route)?vPro(route):RENDER[route]()+upStrip(route))+CREDIT;
-  nav();drawer();bindBoards();bindMap();bindDash();bindNotes();
+  nav();drawer();bindBoards();bindMap();bindDash();bindNotes();document.querySelectorAll("#view .plin").forEach(evFit);
   window.scrollTo(0,y);
   checkAch(false);
 }
@@ -2375,6 +2493,28 @@ document.addEventListener("click",e=>{
     case"logout":ctx.logout();break;
     case"medelask":ui.meDel=true;render();setTimeout(()=>{const i=$("#medel-email");if(i)i.focus()},0);break;
     case"medelno":ui.meDel=false;render();break;
+    case"evopen":evOpen();break;
+    case"evclose":evClose();break;
+    case"evnext":evNext();break;
+    case"evprev":if(ui.ev.i>0){ui.ev.i--;evTop()}break;
+    case"evqs":ui.ev.pg="q";ui.ev.i=0;ui.ev.asked=0;ui.ev.cks=[];evTop();break;
+    case"evgo":ui.ev.i=EV.STEPS.findIndex(s=>s.k===b.dataset.k);ui.ev.asked=0;ui.ev.cks=[];evTop();break;
+    case"evadd":{const a=evOf(ui.ev.y).a;(a[b.dataset.l]=a[b.dataset.l]||[]).push(b.dataset.l==="offers"?{t:"g"}:{});save();evRender();break}
+    case"evdel":evOf(ui.ev.y).a[b.dataset.l].splice(+b.dataset.i,1);save();evRender();break;
+    case"evtype":evOf(ui.ev.y).a.offers[+b.dataset.i].t=b.dataset.k;save();evRender();break;
+    case"evcopy":evCopy();break;
+    case"evback":{ui.ev.back=!ui.ev.back;evRender();const p=$("#evpaste");if(p){p.scrollIntoView({block:"center"});p.focus()}break}
+    case"evpaste":{const e=evOf(ui.ev.y),P=EV.parseBack($("#evpaste").value,EV.clean(e.a),ui.ev.y,T);if(!P){toast("Ebben nem találtunk tervet. A teljes választ másold ki, a végén lévő kóddal együtt.");break}e.plan=P;e.at=T;save();ui.ev.pg="plan";evTop();break}
+    case"evdraft":{const e=evOf(ui.ev.y);e.plan=EV.draft(EV.clean(e.a),ui.ev.y,T);e.at=T;save();ui.ev.pg="plan";evTop();break}
+    case"evai":evAi();break;
+    case"evshow":ui.ev.pg="plan";evTop();break;
+    case"evredo":ui.ev.pg="num";evTop();if(!ui.ev.st)evStatus();break;
+    case"evmd":{const z=ui.ev;dlFile(`evterv-${z.y}.md`,EV.planText(evOf(z.y).plan,z.y),"text/markdown;charset=utf-8");break}
+    case"evapply":{const z=ui.ev,e=evOf(z.y);EV.apply(S,z.y,e.plan,EV.clean(e.a),uid);e.applied=T;save();ui.planY=z.y;ui.planK="y";if(route!=="tervek")location.hash="tervek";z.pg="done";evTop();break}
+    case"evrev":evRevOpen(+b.dataset.m);break;
+    case"evrclose":evRevClose();break;
+    case"evrpick":ui.evr.d[b.dataset.id]={d:b.dataset.k,t:(ui.evr.d[b.dataset.id]||{}).t||""};evRevRender();break;
+    case"evrsave":{const r=ui.evr,x=EV.review(S,r.y,r.m,r.d,r.ch,uid);save();evRevClose();toast(x.next?`${x.next} célod átkerült a következő hónapba.`:"Kész, lezártad a hónapot.");break}
     case"plgo":ui.planK=b.dataset.k;render();window.scrollTo(0,0);break;
     case"ply":ui.planY=(ui.planY||TODAY.getFullYear())+ +b.dataset.d;render();break;
     case"plnow":ui.planY=TODAY.getFullYear();ui.planK=plCurKey();render();break;
@@ -2551,7 +2691,7 @@ document.addEventListener("dragstart",e=>{const p=e.target.closest&&e.target.clo
 document.addEventListener("dragover",e=>{const c=e.target.closest&&e.target.closest(".ccell[data-k]");if(!c)return;e.preventDefault();document.querySelectorAll(".ccell.over").forEach(x=>{if(x!==c)x.classList.remove("over")});c.classList.add("over")});
 document.addEventListener("dragleave",e=>{const c=e.target.closest&&e.target.closest(".ccell");if(c&&!c.contains(e.relatedTarget))c.classList.remove("over")});
 document.addEventListener("drop",e=>{const c=e.target.closest&&e.target.closest(".ccell[data-k]");if(!c)return;e.preventDefault();const it=S.content.find(x=>x.id===e.dataTransfer.getData("text/plain"));if(it&&it.date!==c.dataset.k){it.date=c.dataset.k;save();toast("Átütemezve: "+fmtDate(it.date));}render()});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeForm();if(trayOpen||ui.sel){trayOpen=false;ui.sel=null;markSel();drawer()}}});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.classList&&e.target.classList.contains("plin")){e.preventDefault();e.target.blur();return}if(e.key==="Escape"){closeForm();if(trayOpen||ui.sel){trayOpen=false;ui.sel=null;markSel();drawer()}}});
 document.addEventListener("submit",e=>{
   e.preventDefault();const f=e.target;
   if(f.dataset.form==="ob"){obNext();return}
@@ -2559,7 +2699,7 @@ document.addEventListener("submit",e=>{
     if(v!==me){toast("A beírt cím nem egyezik a fiókod e-mail-címével.");return}
     const btn=f.querySelector("button.danger");if(btn)btn.disabled=true;
     ctx.deleteAccount(v).catch(err=>{if(btn)btn.disabled=false;toast(err&&err.message==="root"?"A fő admin fiókja innen nem törölhető.":"Most nem sikerült törölni. Próbáld újra, vagy írj nekünk: hello@polymaind.hu")});return}
-  if(f.dataset.form==="mz"){return}
+  if(f.dataset.form==="mz"||f.dataset.form==="ev"){return}
   if(f.dataset.form==="qadd"){saveQuickAdd();return}
   if(f.dataset.form==="impadd"){const btn=f.querySelector(".btn");btn.disabled=true;btn.textContent="Ellenőrzöm a naptárt…";
     ctx.calendar("import.add",{name:$("#imp-name").value,url:$("#imp-url").value,color:$("#imp-color").value}).then(()=>{ui.imports=null;ui.ext=null;toast("Naptár bekötve.");render()},e=>{btn.disabled=false;btn.textContent="Naptár bekötése";toast({bad_url:"Ez nem érvényes https:// vagy webcal:// naptárlink.",not_ics:"Ezen a linken nem naptár van. Az iCal (.ics) linket másold be.",too_many:"Legfeljebb 8 naptárat köthetsz be.",too_large:"Ez a naptár túl nagy.",pro_required:"Ez Pro funkció."}[e.message]||"Nem sikerült elérni a naptárt. Ellenőrizd a linket.")});return}
@@ -2596,6 +2736,8 @@ document.addEventListener("submit",e=>{
 document.addEventListener("input",e=>{
   const t=e.target;
   if(t.dataset.ob){obInput(t);return}
+  if(t.dataset.ev||t.dataset.evck||t.dataset.evp){evInput(t);return}
+  if(t.dataset.evr&&ui.evr){if(t.dataset.evr==="ch")ui.evr.ch=t.value;else ui.evr.d[t.dataset.evr].t=t.value;return}
   if(t.dataset.mz&&ui.mz){ui.mz.st.a[t.dataset.mz]=t.value;const nb=document.querySelector('#mapquiz [data-act="mznext"]');if(nb){const st=mzSteps(ui.mz.st)[ui.mz.i];nb.disabled=!!(st&&st.req&&!t.value.trim())}return}
   if(t.classList&&t.classList.contains("mz-lt")){t.style.height="auto";t.style.height=t.scrollHeight+"px"}
   if(t.dataset.mzt&&ui.mz&&ui.mz.tree){const k=t.dataset.mzt,T2=ui.mz.tree;if(k==="c")T2.center=t.value;else if(k[0]==="b")T2.branches[+k.slice(1)].t=t.value;else{const[i,j]=k.slice(1).split("_").map(Number);T2.branches[i].leaves[j].t=t.value}return}
@@ -2618,7 +2760,7 @@ document.addEventListener("input",e=>{
   else if(t.dataset.brandf){ui.brand.founder=Object.assign({},ui.brand.founder,{[t.dataset.brandf]:t.value})}
   else if(t.dataset.brandq){ui.brand.quotes=t.value.split("\n").map(x=>x.trim()).filter(Boolean)}
   else if(t.dataset.brandbooks){ui.brand.books=t.value.split("\n").map(x=>x.trim()).filter(Boolean).slice(0,30).map(x=>{const i=x.indexOf(":");return i>0?[x.slice(i+1).trim(),x.slice(0,i).trim(),""]:[x,"",""]}).filter(x=>x[0])}
-  else if(t.dataset.plt){const P=plOf(ui.planY||TODAY.getFullYear(),ui.planK||"y"),g=P.goals.find(x=>x.id===t.dataset.plt);if(g){g.t=t.value;save()}}
+  else if(t.dataset.plt){const P=plOf(ui.planY||TODAY.getFullYear(),ui.planK||"y"),g=P.goals.find(x=>x.id===t.dataset.plt);if(g){g.t=t.value.replace(/\s*\n\s*/g," ");save();evFit(t)}}
   else if(t.dataset.plnote){plOf(ui.planY||TODAY.getFullYear(),ui.planK||"y").note=t.value;save()}
   else if(t.dataset.linkt||t.dataset.linkn){const x=(S.links||[]).find(z=>z.id===(t.dataset.linkt||t.dataset.linkn));if(x){if(t.dataset.linkt)x.t=t.value;else x.note=t.value;save()}}
   else if(t.dataset.linkq){ui.linkQ=t.value;const pos=t.selectionStart;render();const n=document.querySelector("[data-linkq]");if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}}
@@ -2659,7 +2801,9 @@ if(!S.unlocked){S.unlocked={};checkAch(true)}
 if(!S.maps){S.maps=[S.blank?{id:uid(),title:"Első térképem",nodes:[{id:uid(),x:700,y:450,t:"A céljaim",p:null}]}:sampleMap()];save()}
 go();
 if(ctx.payResult==="ok")setTimeout(()=>toast(PRO?"Köszönjük! A Pro bekapcsolt.":"Köszönjük a fizetést! A Pro pár másodpercen belül bekapcsol, frissítsd az oldalt."),400);
-if((S.blank&&!S.onboarded&&!DEMO)||/[?&]bevezeto\b/.test(location.search))obOpen();
+// az évtervező linkjéről érkezett, és még nincs terve: egyenesen a kérdésekhez (a bevezető a következő megnyitáskor jön)
+if(ctx.evtervStart==="link"||(ctx.evtervStart==="fiok"&&!evPeek(evYear())&&!S.onboarded)){if(route!=="tervek")location.hash="tervek";ui.planK="y";evOpen()}
+else if((S.blank&&!S.onboarded&&!DEMO)||/[?&]bevezeto\b/.test(location.search))obOpen();
 // iOS-app, belépve: az emlékeztetők ütemezése (az első indításkor itt kéri az iOS az értesítési engedélyt; a bevezető után)
 if(NATIVE&&!DEMO&&ST.native&&!(S.blank&&!S.onboarded)){remindersCard();setTimeout(()=>ST.native.remindEnable(S).then(ok=>{ui.notif=ok}),2000)}
 return {render,replace(st){S=st&&st.v?st:S;migrate();render()},get state(){return S}};

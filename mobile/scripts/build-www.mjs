@@ -9,7 +9,7 @@ const pub = path.resolve(here, "../../public");
 const out = path.resolve(here, "../www");
 
 const COPY = ["css/app.css", "favicon.svg", "logo.svg", "icons", "img",
-  "js/native.js", "js/theme.js", "js/polyos.js", "js/store.js", "js/dsimport.js", "js/app.js", "js/boot.js"];
+  "js/native.js", "js/theme.js", "js/polyos.js", "js/store.js", "js/dsimport.js", "js/evterv.js", "js/app.js", "js/boot.js"];
 
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });

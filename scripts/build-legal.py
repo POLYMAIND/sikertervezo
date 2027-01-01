@@ -83,6 +83,7 @@ adat = [
     ("White label márka: név, e-mail-cím, regisztráció és utolsó aktivitás dátuma — a márka gazdája felé", "Hogy a márka gazdája (pl. coach, oktató) lássa, kik használják az ő arculatával a tervezőt", "Hozzájárulás (6. cikk (1) a), bármikor visszavonható a Beállításokban", "A hozzájárulás visszavonásáig"),
     ("Az appból küldött e-mailek naplója: időpont, a címzett domainje (nem a teljes cím), siker", "Napi küldési korlát, visszaélés-megelőzés", "Jogos érdek (6. cikk (1) f)", "Legfeljebb 12 hónap"),
     ("Naptár-kapcsolatok: a feliratkozó link azonosítójának lenyomata, a behúzott naptárak linkje titkosítva", "Naptár-szinkron (feliratkozás Google / iPhone naptárból, más naptárak behúzása)", "Szerződés teljesítése (6. cikk (1) b)", "Amíg a kapcsolatot meg nem szünteted"),
+    ("Az Évtervezővel kért tervek naplója: a fiók azonosítója, időpont, csomag (a válaszaid és a terved nélkül)", "Az ingyenes és a havi keret számolása, visszaélés-megelőzés", "Jogos érdek (6. cikk (1) f)", "Legfeljebb 2 év"),
     ("Biztonsági napló: adminisztrátori és jogosultsági műveletek (ki, mikor, mit)", "A rendszer biztonsága, visszaélések felderítése", "Jogos érdek (6. cikk (1) f)", "Legfeljebb 2 év"),
 ]
 
@@ -90,7 +91,8 @@ feldolgozok = [
     ("Supabase", "Adatbázis, belépés és fájltárolás (a letölthető anyagok)", "EU (Frankfurt)"),
     ("Vercel", "Az alkalmazás kiszolgálása; sütimentes, összesített látogatottsági statisztika", "EU (Frankfurt) / USA"),
     ("Brevo (Sendinblue SAS)", "E-mailek kézbesítése (regisztráció, belépő link, jelszó, várólista, az appból küldött levelek); a kézbesítés technikai adatai (kézbesítve, megnyitva)", "EU (Franciaország)"),
-    ("Google", "Betűtípusok kiszolgálása (Google Fonts): a betöltéskor az IP-címed a Google-hoz kerül", "USA"),
+    ("Anthropic (Claude)", "Éves terv készítése az Évtervezőben – csak ha te kéred a gombbal: az Évtervezőben megadott válaszaid és számaid, a neved és az e-mail-címed nélkül", "USA"),
+    ("Google","Betűtípusok kiszolgálása (Google Fonts): a betöltéskor az IP-címed a Google-hoz kerül", "USA"),
     ("Google Ireland (Google Analytics 4)", "Látogatási statisztika – csak hozzájárulással", "EU / USA"),
     ("Meta Platforms Ireland (Meta Pixel)", "Hirdetésmérés – csak hozzájárulással", "EU / USA"),
     ("Stripe Payments Europe Ltd.", "Bankkártyás fizetés és az előfizetés kezelése (fizetési oldal, ügyfélportál: kártyacsere, számlák, lemondás)", "EU (Írország) / USA"),

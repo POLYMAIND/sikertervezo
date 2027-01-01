@@ -118,7 +118,7 @@
         <button class="btn lg">Feliratkozom és letöltöm</button></form>`;
       }
     } else if (tab === "regisztracio") {
-      eyebrow = "Fiók"; title = `Kezdjük <em>az elején.</em>`; lead = "Egy perc, bankkártya nélkül.";
+      eyebrow = "Fiók"; title = evIntent() ? `Tervezzük meg <em>az évedet.</em>` : `Kezdjük <em>az elején.</em>`; lead = evIntent() ? "Ingyenes, bankkártya nélkül. Regisztráció után egyből a kérdések jönnek, és a terved a fiókodban marad." : "Egy perc, bankkártya nélkül.";
       body = `<form class="stack aform" data-auth="signup">
         ${fld("Név", `<input type="text" name="name" autocomplete="name" placeholder="Kovács Anna" required maxlength="60">`)}
         ${fld("E-mail-cím", `<input type="email" name="email" autocomplete="email" placeholder="nev@vallalkozas.hu" required>`)}
@@ -237,7 +237,7 @@
         const extra = eb.plan === "whitelabel" ? Object.assign({ signup_brand: eb.slug }, v.brandok ? { brand_consent: { [eb.slug]: { ok: true, at: new Date().toISOString() } } } : {}) : null;
         // hírlevél: csak ha bejelölte (önkéntes, külön hozzájárulás; white label márkánál nem kérdezzük)
         const nl = eb.plan !== "whitelabel" && v.newsletter ? { newsletter: { ok: true, at: new Date().toISOString() } } : null;
-        const r = await store.signUp(v.email.trim(), v.password, v.name.trim(), extra || nl ? Object.assign({}, extra, nl) : null);
+        const r = await store.signUp(v.email.trim(), v.password, v.name.trim(), extra || nl || evIntent() ? Object.assign({}, extra, nl, evIntent() ? { start: "evterv" } : {}) : null);
         if (window.smTrack) window.smTrack("sign_up", { method: "email", brand: eb.slug });
         if (r.needsConfirm) authScreen("belepes", ls.get(PRO_INTENT) ? "Majdnem kész: küldtünk egy megerősítő e-mailt. A linkre kattintva beléptetünk, és egyből a Pro előfizetés fizetési oldalára viszünk." : "Majdnem kész: küldtünk egy megerősítő e-mailt. A linkre kattintva be is léptetünk."); else await launch(store.userInfo());
       } else if (f.dataset.auth === "reset") {
@@ -311,6 +311,8 @@
       email: async (payload) => api("/api/email" + location.search, { method: "POST", body: JSON.stringify(payload) }),
       billing: async (action) => api("/api/billing" + location.search, { method: "POST", body: JSON.stringify({ action }) }),
       billingReady: !!(config.billing && config.billing.enabled),
+      evterv: async (payload) => api("/api/evterv" + location.search, { method: "POST", body: JSON.stringify(payload) }),
+      evtervStart: evtervStart(user),
       calendar: async (action, payload) => api("/api/calendar", { method: "POST", body: JSON.stringify(Object.assign({ action }, payload || {})) }),
       admin: async (action, payload) => api("/api/admin", { method: "POST", body: JSON.stringify(Object.assign({ action }, payload || {})) }),
       // zárt regisztrációnál a bemutató gombjai a landing várólistájára visznek (nem a belépőképernyőre)
@@ -363,6 +365,20 @@
     ls.set(PRO_INTENT, String(Date.now()));
     try { sessionStorage.removeItem(DEMO_CHOSEN); } catch (e) {}
     q.delete("pro");
+    history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
+  })();
+
+  // az évtervező közvetlen linkje (/evterv → /app?regisztracio&evterv): regisztráció vagy belépés után egyenesen a kérdésekhez visz.
+  // A szándék a fiókba is bekerül (start: "evterv"), mert a megerősítő levél sokszor másik böngészőben nyílik meg.
+  const EV_INTENT = "sikertervezo:evterv-intent";
+  function evIntent() { return Date.now() - +(ls.get(EV_INTENT) || 0) < 48 * 3600e3; }
+  function evtervStart(user) { const on = evIntent() ? "link" : user && user.start === "evterv" ? "fiok" : ""; ls.del(EV_INTENT); return on; }
+  (function () {
+    const q = new URLSearchParams(location.search);
+    if (!q.has("evterv")) return;
+    ls.set(EV_INTENT, String(Date.now()));
+    try { sessionStorage.removeItem(DEMO_CHOSEN); } catch (e) {}
+    q.delete("evterv");
     history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
   })();
 
