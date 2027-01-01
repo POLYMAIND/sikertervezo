@@ -109,17 +109,17 @@
       "permanent": false
     },
     {
-      "source": "/évterv",
+      "source": "/%C3%A9vterv",
       "destination": "/evterv",
       "permanent": false
     },
     {
-      "source": "/Évterv",
+      "source": "/%C3%89vterv",
       "destination": "/evterv",
       "permanent": false
     },
     {
-      "source": "/ÉVTERV",
+      "source": "/%C3%89VTERV",
       "destination": "/evterv",
       "permanent": false
     },
@@ -129,7 +129,7 @@
       "permanent": false
     },
     {
-      "source": "/évtervező",
+      "source": "/%C3%A9vtervez%C5%91",
       "destination": "/evterv",
       "permanent": false
     }
